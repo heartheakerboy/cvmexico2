@@ -40,7 +40,7 @@ export function CorporateSingleEngine({ doc, design, layout }: TemplateProps, cf
         <div>
           <div style={{
             fontFamily: FONT_STACKS[design.headingFont], fontSize: "1.55em",
-            fontWeight: 800, margin: 0, letterSpacing: "0.01em", color: headerText,
+            fontWeight: 800, margin: 0, letterSpacing: "-0.01em", color: headerText,
           }}>{doc.full_name || "Tu Nombre"}</div>
           {doc.headline && (
             <p style={{ fontSize: "0.88em", fontWeight: 500, color: "rgba(255,255,255,0.85)", marginTop: "0.2em", textTransform: "uppercase", letterSpacing: "0.04em" }}>
@@ -64,7 +64,9 @@ export function CorporateSingleEngine({ doc, design, layout }: TemplateProps, cf
               fontFamily: FONT_STACKS[design.headingFont], fontSize: "0.9em", fontWeight: 700,
               color: accent, textTransform: "uppercase", letterSpacing: "0.07em",
               borderBottom: `1.5px solid ${accent}`, paddingBottom: "0.2em", marginBottom: "0.5em",
+              display: "flex", alignItems: "center", gap: "0.4em",
             }}>
+              <span style={{ display: "inline-block", width: "6px", height: "6px", background: accent, borderRadius: "50%", flexShrink: 0 }} />
               {label(key)}
             </h2>
             {renderSectionBody(key, { doc, design: { ...design, accent }, muted: "#64748b" })}
