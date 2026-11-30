@@ -97,7 +97,7 @@ const en = {
   "home.mock.atsScore": "ATS: 92/100",
   "home.mock.aiSummary": "AI-generated summary ✨",
   "home.steps.title": "How it works",
-  "home.steps.subtitle": "Three steps to create a resume that gets interviews.",
+  "home.steps.subtitle": "Four steps to create a resume that gets interviews.",
   "home.steps.template.title": "Choose a template",
   "home.steps.template.desc": "Professional designs with structured layouts optimized for human readers and ATS compatibility.",
   "home.steps.ai.title": "Complete it with AI",
