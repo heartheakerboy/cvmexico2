@@ -766,7 +766,11 @@ function PublicAtsCheckerPage() {
                 </div>
                 <Progress value={result.categories.structure} className="h-2" />
                 <p className="text-[11px] text-muted-foreground">
-                  {result.categories.structure >= 80 ? "Encabezados y jerarquía óptimos." : "Faltan secciones clave estándar."}
+                  {result.categories.structure >= 80
+                    ? "Encabezados y jerarquía óptimos."
+                    : result.categories.structure >= 60
+                      ? "Estructura aceptable; faltan algunas secciones estándar."
+                      : "Faltan varias secciones clave estándar."}
                 </p>
               </div>
 
@@ -780,7 +784,11 @@ function PublicAtsCheckerPage() {
                 </div>
                 <Progress value={result.categories.keywords} className="h-2" />
                 <p className="text-[11px] text-muted-foreground">
-                  {result.categories.keywords >= 80 ? "Alta coincidencia de habilidades." : "Baja densidad de términos técnicos."}
+                  {result.categories.keywords >= 80
+                    ? "Alta coincidencia de habilidades."
+                    : result.categories.keywords >= 60
+                      ? "Coincidencia parcial: faltan algunos términos de la vacante."
+                      : "Baja densidad de términos técnicos: faltan la mayoría de los términos de la vacante."}
                 </p>
               </div>
 
@@ -810,9 +818,11 @@ function PublicAtsCheckerPage() {
                 </div>
                 <Progress value={result.categories.formatting} className="h-2" />
                 <p className="text-[11px] text-muted-foreground">
-                  {result.wordCount >= 250 && result.wordCount <= 850
+                  {result.categories.formatting >= 80
                     ? "Extensión ideal (1 a 2 páginas)."
-                    : "Extensión fuera de rango óptimo."}
+                    : result.categories.formatting >= 60
+                      ? `Extensión cercana al rango óptimo (${result.wordCount} palabras).`
+                      : `Extensión fuera de rango óptimo (${result.wordCount} palabras; ideal 250–850).`}
                 </p>
               </div>
             </div>
@@ -908,7 +918,7 @@ function PublicAtsCheckerPage() {
                       <Tag className="h-4 w-4" /> Palabras Clave Sugeridas ({result.missingKeywords.length})
                     </h4>
                     <p className="text-xs text-muted-foreground">
-                      Considera agregar estos términos de alta demanda en tu experiencia o habilidades:
+                      Estos términos aparecen en la vacante y faltan en tu currículum. Agrégalos solo si reflejan tu experiencia real:
                     </p>
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {result.missingKeywords.map((kw, i) => (
