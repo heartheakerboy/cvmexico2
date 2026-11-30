@@ -6,7 +6,7 @@ import { contactList } from "../contact";
 export function MinimalAtsEliteTemplate({ doc, design, layout }: TemplateProps) {
   const sections = visibleSections(doc, layout);
   const muted = "#4b5563"; // Sane gray for descriptions
-  
+
   return (
     <div style={{ 
       fontFamily: FONT_STACKS[design.bodyFont], 
@@ -18,7 +18,7 @@ export function MinimalAtsEliteTemplate({ doc, design, layout }: TemplateProps) 
       <header style={{ 
         textAlign: "center", 
         marginBottom: `${design.spacing * 1.2}em`,
-        borderBottom: `1px solid ${design.accent || "#000"}`,
+        borderBottom: `2.5px solid ${design.accent || "#000"}`,
         paddingBottom: "1em"
       }}>
         <div style={{ 
@@ -80,6 +80,8 @@ export function MinimalAtsEliteTemplate({ doc, design, layout }: TemplateProps) 
               letterSpacing: "0.08em", 
               color: design.accent || "#111827", 
               borderBottom: "1px solid #e5e7eb", 
+              borderLeft: `3px solid ${design.accent || "#111827"}`,
+              paddingLeft: "0.55em",
               paddingBottom: "0.25em", 
               marginBottom: "0.45em" 
             }}>
