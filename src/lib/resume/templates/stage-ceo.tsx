@@ -1,6 +1,6 @@
 import type { TemplateProps } from "../types";
 import { visibleSections, FONT_STACKS } from "../types";
-import { renderSectionBody, label } from "../blocks";
+import { renderSectionBody, label, hexToRgba } from "../blocks";
 import { contactList } from "../contact";
 
 export function StageCeoTemplate({ doc, design, layout }: TemplateProps) {
@@ -38,11 +38,11 @@ export function StageCeoTemplate({ doc, design, layout }: TemplateProps) {
         }}>
           <div style={{
             fontFamily: FONT_STACKS[design.headingFont],
-            fontSize: "1.95em",
+            fontSize: "2em",
             fontWeight: 850,
             color: "#0f172a",
             margin: 0,
-            letterSpacing: "0.01em"
+            letterSpacing: "0em"
           }}>
             {doc.full_name || "Nombre Completo"}
           </div>
@@ -82,12 +82,16 @@ export function StageCeoTemplate({ doc, design, layout }: TemplateProps) {
               fontSize: "1.05em",
               fontWeight: 800,
               color: "#0f172a",
-              borderBottom: `1.5px solid ${accent}`,
+              borderBottom: `1.5px solid ${hexToRgba(accent, 0.35)}`,
               paddingBottom: "0.2em",
               marginBottom: "0.45em",
               textTransform: "uppercase",
-              letterSpacing: "0.05em"
+              letterSpacing: "0.05em",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4em"
             }}>
+              <span style={{ display: "inline-block", width: "6px", height: "6px", background: accent, borderRadius: "50%", flexShrink: 0 }} />
               {label(key)}
             </h2>
             <div style={{ color: "#334155" }}>
@@ -99,7 +103,7 @@ export function StageCeoTemplate({ doc, design, layout }: TemplateProps) {
 
       {/* Sidebar (Right side) */}
       <aside style={{
-        background: "#fafafa",
+        background: hexToRgba(accent, 0.06), // faint amber tint
         padding: "1.8em",
         borderLeft: "1px solid #e2e8f0",
         display: "flex",
