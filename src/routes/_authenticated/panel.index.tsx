@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useSettings } from "@/lib/settings";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/panel/")({
@@ -32,8 +33,11 @@ function completion(r: Resume | null): number {
   return Math.min(100, score);
 }
 
+const DEFAULT_RESUME_TITLE = "cv_default";
+
 function DashboardHome() {
   const navigate = useNavigate();
+  const { t, formatDate } = useSettings();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [loading, setLoading] = useState(true);
@@ -73,11 +77,11 @@ function DashboardHome() {
     if (!userData.user) return setCreating(false);
     const { data, error } = await supabase
       .from("resumes")
-      .insert({ user_id: userData.user.id, title: "Mi CV", full_name: profile?.full_name ?? null })
+      .insert({ user_id: userData.user.id, title: DEFAULT_RESUME_TITLE, full_name: profile?.full_name ?? null })
       .select("id")
       .single();
     setCreating(false);
-    if (error || !data) return toast.error("No se pudo crear el CV");
+    if (error || !data) return toast.error(t("panel.dashboard.createError"));
     navigate({ to: "/cv/$id", params: { id: data.id } });
   }
 
@@ -98,37 +102,37 @@ function DashboardHome() {
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm text-muted-foreground">
-              {new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}
+              {formatDate(new Date())}
             </p>
             <h1 className="mt-1 font-display text-2xl font-bold">
-              Hola{firstName ? `, ${firstName}` : ""} 👋
+              {t("panel.dashboard.greeting")}{firstName ? `, ${firstName}` : ""} 👋
             </h1>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              Lleva tu carrera al siguiente nivel. Crea, mejora y optimiza tu currículum con IA.
+              {t("panel.dashboard.subtitle")}
             </p>
           </div>
           <Button size="lg" className="gap-2" onClick={createResume} disabled={creating}>
             {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            Crear nuevo CV
+            {t("panel.dashboard.createNew")}
           </Button>
         </div>
       </div>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={FileText} label="CV creados" value={String(resumes.length)} />
-        <StatCard icon={TrendingUp} label="Completado promedio" value={`${avgCompletion}%`} />
-        <StatCard icon={ShieldCheck} label="Puntaje ATS" value="—" hint="Próximamente" />
-        <StatCard icon={Sparkles} label="Plan actual" value={profile?.plan === "pro" ? "Pro" : "Gratis"} />
+        <StatCard icon={FileText} label={t("panel.dashboard.statResumes")} value={String(resumes.length)} />
+        <StatCard icon={TrendingUp} label={t("panel.dashboard.statCompletion")} value={`${avgCompletion}%`} />
+        <StatCard icon={ShieldCheck} label={t("panel.dashboard.statAts")} value="—" hint={t("panel.dashboard.statAtsSoon")} />
+        <StatCard icon={Sparkles} label={t("panel.dashboard.statPlan")} value={profile?.plan === "pro" ? t("panel.dashboard.planPro") : t("panel.dashboard.planFree")} />
       </div>
 
       {/* Recent + Quick actions */}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold">Editado recientemente</h2>
+            <h2 className="font-display text-lg font-semibold">{t("panel.dashboard.recentTitle")}</h2>
             <Link to="/panel/curriculums" className="flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-              Ver todos <ArrowUpRight className="h-3.5 w-3.5" />
+              {t("panel.dashboard.viewAll")} <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
           {recent ? (
@@ -141,9 +145,9 @@ function DashboardHome() {
                 <FileText className="h-6 w-6" />
               </span>
               <div className="flex-1">
-                <div className="font-semibold">{recent.title}</div>
+                <div className="font-semibold">{recent.title === DEFAULT_RESUME_TITLE ? t("panel.curriculums.defaultTitle") : recent.title}</div>
                 <div className="text-sm text-muted-foreground">
-                  {recent.headline || "Sin título profesional"}
+                  {recent.headline || t("panel.dashboard.noHeadline")}
                 </div>
                 <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                   <div className="h-full rounded-full bg-primary" style={{ width: `${completion(recent)}%` }} />
@@ -154,29 +158,29 @@ function DashboardHome() {
           ) : (
             <div className="flex flex-col items-center rounded-xl border border-dashed border-border py-12 text-center">
               <FileText className="h-8 w-8 text-muted-foreground/50" />
-              <p className="mt-3 text-sm text-muted-foreground">Aún no tienes ningún CV.</p>
+              <p className="mt-3 text-sm text-muted-foreground">{t("panel.dashboard.noResumes")}</p>
               <Button className="mt-4 gap-2" onClick={createResume} disabled={creating}>
-                <Plus className="h-4 w-4" /> Crear mi primer CV
+                <Plus className="h-4 w-4" /> {t("panel.dashboard.createFirst")}
               </Button>
             </div>
           )}
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="mb-4 font-display text-lg font-semibold">Acciones rápidas</h2>
+          <h2 className="mb-4 font-display text-lg font-semibold">{t("panel.dashboard.quickActions")}</h2>
           <div className="space-y-2">
-            <QuickAction to="/panel/ia" icon={Sparkles} label="Generar con IA" />
-            <QuickAction to="/panel/plantillas" icon={LayoutTemplate} label="Explorar plantillas" />
-            <QuickAction to="/panel/cartas" icon={Mail} label="Carta de presentación" />
-            <QuickAction to="/panel/ats" icon={ShieldCheck} label="Verificar ATS" />
+            <QuickAction to="/panel/ia" icon={Sparkles} label={t("panel.dashboard.quickAi")} />
+            <QuickAction to="/panel/plantillas" icon={LayoutTemplate} label={t("panel.dashboard.quickTemplates")} />
+            <QuickAction to="/panel/cartas" icon={Mail} label={t("panel.dashboard.quickLetter")} />
+            <QuickAction to="/panel/ats" icon={ShieldCheck} label={t("panel.dashboard.quickAts")} />
           </div>
         </div>
       </div>
 
       {/* Tips */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <TipCard title="Usa verbos de acción" text="Comienza tus logros con verbos como “lideré”, “desarrollé” o “aumenté”." />
-        <TipCard title="Cuantifica resultados" text="Incluye números y porcentajes para demostrar tu impacto real." />
+        <TipCard title={t("panel.dashboard.tipVerbs")} text={t("panel.dashboard.tipVerbsText")} />
+        <TipCard title={t("panel.dashboard.tipQuantify")} text={t("panel.dashboard.tipQuantifyText")} />
       </div>
     </div>
   );
