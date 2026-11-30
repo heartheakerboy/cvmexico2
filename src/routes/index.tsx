@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   Sparkles,
@@ -234,28 +233,11 @@ const posts = [
 
 function Index() {
   const { t } = useSettings();
-  const [proPrice, setProPrice] = useState(99);
-
-  useEffect(() => {
-    async function fetchPlans() {
-      try {
-        const { data } = await supabase
-          .from("plans")
-          .select("*")
-          .eq("active", true);
-        if (data) {
-          const proMonthly = data.find((p) =>
-            p.name.toLowerCase() === "pro" &&
-            ((p.interval ?? "").toLowerCase().includes("mensual") ||
-             (p.interval ?? "").toLowerCase().includes("month")));
-          if (proMonthly) setProPrice(proMonthly.price);
-        }
-      } catch (err) {
-        console.error("Error fetching plans:", err);
-      }
-    }
-    fetchPlans();
-  }, []);
+  // Canonical Pro price: $99 MXN monthly. Code is the source of truth for the
+  // displayed price — the old effect that overwrote it from the Supabase
+  // `plans` table was removed because that row was stale at $100. Do not
+  // re-enable a DB price override until the plans row is updated to $99.
+  const [proPrice] = useState(99);
 
   return (
     <div className="min-h-screen bg-background">
