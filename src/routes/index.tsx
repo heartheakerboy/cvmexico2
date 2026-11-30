@@ -285,7 +285,7 @@ function Index() {
               {t("home.hero.badge")}
             </Badge>
             <h1 className="text-4xl font-bold leading-[1.1] tracking-tight md:text-6xl">
-              {t("home.hero.titlePrefix")} <span className="text-primary">{t("home.hero.titleHighlight")}</span>
+              {t("home.hero.titlePrefix")}{" "}<span className="text-primary">{t("home.hero.titleHighlight")}</span>
             </h1>
             <p className="mt-5 max-w-md text-lg text-muted-foreground">
               {t("home.hero.subtitle")}
