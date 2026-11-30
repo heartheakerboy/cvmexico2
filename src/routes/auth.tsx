@@ -1,4 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { useState, useEffect } from "react";
 import { FileText, Loader2, ArrowLeft, CheckCircle2, Mail, KeyRound } from "lucide-react";
 import { toast } from "sonner";
@@ -35,7 +37,9 @@ function AuthPage() {
   }, [isAuthenticated, loading, navigate]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-secondary/30 px-4 py-12">
+    <div className="flex min-h-screen flex-col bg-secondary/30">
+      <SiteHeader />
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-12">
       <Link to="/" className="mb-8 flex items-center gap-2 font-display text-xl font-bold">
         <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <FileText className="h-5 w-5" />
@@ -80,6 +84,8 @@ function AuthPage() {
           .
         </p>
       </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }
