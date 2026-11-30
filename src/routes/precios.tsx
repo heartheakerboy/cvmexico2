@@ -105,21 +105,24 @@ function PreciosPage() {
       title={t("pricing.title")}
       subtitle={t("pricing.subtitle")}
     >
-      <div className="mb-10 flex items-center justify-center gap-3">
-        <span className={annual ? "whitespace-nowrap text-muted-foreground" : "whitespace-nowrap font-semibold"}>{t("pricing.billingMonthly")}</span>
+      <div className="mb-10 flex flex-wrap items-center justify-center gap-3">
+        <span className={`shrink-0 whitespace-nowrap ${annual ? "text-muted-foreground" : "font-semibold"}`}>{t("pricing.billingMonthly")}</span>
         <button
+          type="button"
+          role="switch"
+          aria-checked={annual}
           onClick={() => setAnnual((v) => !v)}
-          className="relative h-7 w-12 shrink-0 rounded-full bg-primary transition-colors"
+          className="relative h-6 w-11 shrink-0 overflow-hidden rounded-full bg-primary transition-colors"
           aria-label="Cambiar facturación"
         >
           <span
-            className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform ${
+            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
               annual ? "translate-x-5" : "translate-x-0"
             }`}
           />
         </button>
-        <span className={annual ? "whitespace-nowrap font-semibold" : "whitespace-nowrap text-muted-foreground"}>
-          {t("pricing.billingAnnual")} <Badge variant="secondary" className="ml-1">{t("pricing.billingSave")}</Badge>
+        <span className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap ${annual ? "font-semibold" : "text-muted-foreground"}`}>
+          {t("pricing.billingAnnual")} <Badge variant="secondary">{t("pricing.billingSave")}</Badge>
         </span>
       </div>
 
