@@ -66,7 +66,9 @@ export function ExecutiveDualEngine({ doc, design, layout }: TemplateProps, cfg?
                 fontFamily: FONT_STACKS[design.headingFont], fontSize: "0.9em", fontWeight: 700,
                 color: "#0f172a", textTransform: "uppercase", letterSpacing: "0.07em",
                 borderBottom: `1.5px solid ${accent}`, paddingBottom: "0.2em", marginBottom: "0.5em",
+                display: "flex", alignItems: "center", gap: "0.4em",
               }}>
+                <span style={{ display: "inline-block", width: "6px", height: "6px", background: accent, borderRadius: "50%", flexShrink: 0 }} />
                 {label(key)}
               </h2>
               {renderSectionBody(key, { doc, design: { ...design, accent }, muted: "#64748b" })}
