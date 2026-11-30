@@ -1251,6 +1251,7 @@ const es = {
   "editor.templateTitle": "Cambiar plantilla",
   "editor.templateHint": "Tus datos se conservan al cambiar de plantilla. Solo cambia el diseño.",
   "editor.uploadPhoto": "Subir foto",
+  "editor.summaryPh": "Breve descripción de tu perfil profesional…",
 } as const;
 
 export default es;
