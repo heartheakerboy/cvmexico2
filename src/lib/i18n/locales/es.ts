@@ -97,7 +97,7 @@ const es = {
   "home.mock.atsScore": "Estructura ATS limpia",
   "home.mock.aiSummary": "Resumen generado con IA ✨",
   "home.steps.title": "Cómo funciona",
-  "home.steps.subtitle": "Tres pasos sencillos para estructurar un currículum claro y profesional.",
+  "home.steps.subtitle": "Cuatro pasos sencillos para estructurar un currículum claro y profesional.",
   "home.steps.template.title": "Elige una plantilla",
   "home.steps.template.desc": "Plantillas profesionales con estructuras claras y compatibles con buenas prácticas de selección.",
   "home.steps.ai.title": "Completa con IA",
