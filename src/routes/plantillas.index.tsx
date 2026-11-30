@@ -60,7 +60,9 @@ function PlantillasPage() {
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {visible.map((tpl) => {
-          const displayName = t(`plantillasPage.tpl.${tpl.id}`) || tpl.name;
+          const key = `plantillasPage.tpl.${tpl.id}`;
+          const translated = t(key);
+          const displayName = translated === key ? tpl.name : translated;
           const displayCat = t(`plantillasPage.filter.${tpl.category}`) || tpl.category;
           const targetUrl = getTemplateUrl(tpl.id);
 
