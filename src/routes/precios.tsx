@@ -45,8 +45,12 @@ const proFeaturesKeys = [
 function PreciosPage() {
   const [annual, setAnnual] = useState(true);
   const { t } = useSettings();
-  const [monthlyPrice, setMonthlyPrice] = useState(99);
-  const [annualPrice, setAnnualPrice] = useState(69);
+  // Canonical Pro prices: $99 MXN monthly / $69 MXN monthly billed annually.
+  // A fetch of the Supabase `plans` table used to overwrite these with the DB
+  // values (stale Pro row at $100). It was removed; code is the source of truth
+  // until the plans row is updated to $99. Do not re-enable the override.
+  const [monthlyPrice] = useState(99);
+  const [annualPrice] = useState(69);
 
   const [user, setUser] = useState<any>(null);
 
@@ -54,50 +58,6 @@ function PreciosPage() {
     supabase.auth.getUser().then(({ data }) => {
       if (data?.user) setUser(data.user);
     });
-  }, []);
-
-  useEffect(() => {
-    async function fetchPlans() {
-      try {
-        const { data } = await supabase
-          .from("plans")
-          .select("*")
-          .eq("active", true);
-        if (data) {
-          const proMonthly = data.find(
-            (p) =>
-              p.name.toLowerCase() === "pro" &&
-              (p.interval.toLowerCase().includes("mensual") ||
-                p.interval.toLowerCase().includes("month"))
-          );
-          const proAnnual = data.find(
-            (p) =>
-              p.name.toLowerCase() === "pro" &&
-              (p.interval.toLowerCase().includes("anual") ||
-                p.interval.toLowerCase().includes("year"))
-          );
-
-          if (proMonthly) {
-            setMonthlyPrice(proMonthly.price);
-            if (proAnnual) {
-              const rate = proAnnual.price > 300 ? Math.round(proAnnual.price / 12) : proAnnual.price;
-              setAnnualPrice(rate);
-            } else {
-              setAnnualPrice(Math.round(proMonthly.price * 0.7));
-            }
-          } else {
-            const generalPro = data.find((p) => p.name.toLowerCase() === "pro");
-            if (generalPro) {
-              setMonthlyPrice(generalPro.price);
-              setAnnualPrice(Math.round(generalPro.price * 0.7));
-            }
-          }
-        }
-      } catch (err) {
-        console.error("Error fetching plans:", err);
-      }
-    }
-    fetchPlans();
   }, []);
 
   return (
