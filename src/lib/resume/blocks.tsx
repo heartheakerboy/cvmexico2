@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 import type { ResumeDoc, Design, SectionKey } from "./types";
 import { SECTION_LABELS } from "./types";
 
@@ -9,20 +9,73 @@ import { SECTION_LABELS } from "./types";
 
 type Ctx = { doc: ResumeDoc; design: Design; muted: string };
 
+// Accent-tinted pill used for dates/years/levels: reads as a date badge
+// while keeping the underlying text (and its order) unchanged for ATS.
+function pillStyle(design: Design): CSSProperties {
+  return {
+    background: hexToRgba(design.accent, 0.12),
+    color: design.accent,
+    fontSize: "0.8em",
+    fontWeight: 600,
+    padding: "0.12em 0.55em",
+    borderRadius: "999px",
+    whiteSpace: "nowrap",
+    lineHeight: 1.5,
+  };
+}
+
+// Timeline dot that sits on an item's left accent rail.
+function TimelineDot({ accent }: { accent: string }) {
+  return (
+    <span
+      style={{
+        position: "absolute",
+        left: "-3px",
+        top: "0.35em",
+        width: "8px",
+        height: "8px",
+        borderRadius: "50%",
+        background: accent,
+        border: "2px solid #fff",
+        boxSizing: "border-box",
+      }}
+    />
+  );
+}
+
+const timelineItemStyle = (design: Design): CSSProperties => ({
+  position: "relative",
+  borderLeft: `2px solid ${hexToRgba(design.accent, 0.3)}`,
+  paddingLeft: "0.75em",
+});
+
 export function renderSectionBody(key: SectionKey, ctx: Ctx): ReactElement | null {
   const { doc, design, muted } = ctx;
   switch (key) {
     case "summary":
-      return <p style={{ color: muted, lineHeight: 1.55 }}>{doc.summary}</p>;
+      return (
+        <p
+          style={{
+            color: muted,
+            lineHeight: 1.55,
+            borderLeft: `3px solid ${design.accent}`,
+            paddingLeft: "0.8em",
+            margin: 0,
+          }}
+        >
+          {doc.summary}
+        </p>
+      );
 
     case "experience":
       return (
         <div style={{ display: "flex", flexDirection: "column", gap: "0.55em" }}>
           {doc.experience.map((e, i) => (
-            <div key={i}>
+            <div key={i} style={timelineItemStyle(design)}>
+              <TimelineDot accent={design.accent} />
               <div style={{ display: "flex", justifyContent: "space-between", gap: "1em" }}>
                 <span style={{ fontWeight: 600 }}>{e.role || "Puesto"}</span>
-                <span style={{ color: muted, fontSize: "0.85em", whiteSpace: "nowrap" }}>{e.period}</span>
+                <span style={pillStyle(design)}>{e.period}</span>
               </div>
               <div style={{ color: design.accent, fontSize: "0.9em", fontWeight: 500 }}>
                 {[e.company, e.location].filter(Boolean).join(" · ")}
@@ -39,10 +92,11 @@ export function renderSectionBody(key: SectionKey, ctx: Ctx): ReactElement | nul
       return (
         <div style={{ display: "flex", flexDirection: "column", gap: "0.5em" }}>
           {doc.education.map((e, i) => (
-            <div key={i}>
+            <div key={i} style={timelineItemStyle(design)}>
+              <TimelineDot accent={design.accent} />
               <div style={{ display: "flex", justifyContent: "space-between", gap: "1em" }}>
                 <span style={{ fontWeight: 600 }}>{e.degree || "Título"}</span>
-                <span style={{ color: muted, fontSize: "0.85em", whiteSpace: "nowrap" }}>{e.period}</span>
+                <span style={pillStyle(design)}>{e.period}</span>
               </div>
               <div style={{ color: design.accent, fontSize: "0.9em" }}>
                 {[e.school, e.location].filter(Boolean).join(" · ")}
@@ -62,10 +116,11 @@ export function renderSectionBody(key: SectionKey, ctx: Ctx): ReactElement | nul
       return (
         <div style={{ display: "flex", flexDirection: "column", gap: "0.5em" }}>
           {doc.projects.map((p, i) => (
-            <div key={i}>
+            <div key={i} style={timelineItemStyle(design)}>
+              <TimelineDot accent={design.accent} />
               <div style={{ display: "flex", justifyContent: "space-between", gap: "1em" }}>
                 <span style={{ fontWeight: 600 }}>{p.name || "Proyecto"}</span>
-                <span style={{ color: muted, fontSize: "0.85em" }}>{p.period}</span>
+                <span style={pillStyle(design)}>{p.period}</span>
               </div>
               {p.description && <p style={{ color: muted, lineHeight: 1.5 }}>{p.description}</p>}
               {p.link && <span style={{ color: design.accent, fontSize: "0.85em" }}>{p.link}</span>}
@@ -80,7 +135,7 @@ export function renderSectionBody(key: SectionKey, ctx: Ctx): ReactElement | nul
           {doc.languages.map((l, i) => (
             <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "1em" }}>
               <span style={{ fontWeight: 500 }}>{l.name}</span>
-              <span style={{ color: muted, fontSize: "0.85em" }}>{l.level}</span>
+              <span style={pillStyle(design)}>{l.level}</span>
             </div>
           ))}
         </div>
@@ -95,7 +150,7 @@ export function renderSectionBody(key: SectionKey, ctx: Ctx): ReactElement | nul
                 {c.name}
                 {c.issuer && <span style={{ color: muted, fontWeight: 400 }}> — {c.issuer}</span>}
               </span>
-              <span style={{ color: muted, fontSize: "0.85em" }}>{c.year}</span>
+              <span style={pillStyle(design)}>{c.year}</span>
             </div>
           ))}
         </div>
@@ -110,7 +165,7 @@ export function renderSectionBody(key: SectionKey, ctx: Ctx): ReactElement | nul
                 {a.name}
                 {a.issuer && <span style={{ color: muted, fontWeight: 400 }}> — {a.issuer}</span>}
               </span>
-              <span style={{ color: muted, fontSize: "0.85em" }}>{a.year}</span>
+              <span style={pillStyle(design)}>{a.year}</span>
             </div>
           ))}
         </div>
@@ -161,11 +216,13 @@ export function Chips({
         <span
           key={i}
           style={{
-            padding: "0.15em 0.6em",
+            padding: "0.2em 0.65em",
             borderRadius: "999px",
             fontSize: "0.85em",
+            fontWeight: 600,
             background: soft ? "rgba(0,0,0,0.05)" : hexToRgba(design.accent, 0.12),
             color: soft ? "inherit" : design.accent,
+            border: soft ? "1px solid rgba(0,0,0,0.08)" : `1px solid ${hexToRgba(design.accent, 0.3)}`,
           }}
         >
           {s}
@@ -181,7 +238,7 @@ export function SkillBars({ items, design }: { items: string[]; design: Design }
       {items.map((s, i) => (
         <div key={i}>
           <div style={{ fontSize: "0.85em", marginBottom: "0.2em" }}>{s}</div>
-          <div style={{ height: "0.35em", borderRadius: "999px", background: "rgba(255,255,255,0.25)" }}>
+          <div style={{ height: "0.35em", borderRadius: "999px", background: "rgba(0,0,0,0.08)" }}>
             <div
               style={{
                 height: "100%",
