@@ -276,7 +276,7 @@ function Index() {
         />
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:grid-cols-2 md:py-24">
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] as const }}
           >
@@ -327,9 +327,9 @@ function Index() {
           {/* Mock CV card */}
           <motion.div
             className="relative"
-            initial={{ opacity: 0, scale: 0.94, y: 20 }}
+            initial={{ scale: 0.94, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] as const }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] as const }}
           >
             <motion.div
               className="absolute -right-4 -top-4 z-10 hidden rounded-xl border border-border bg-card p-4 shadow-lg md:block"
