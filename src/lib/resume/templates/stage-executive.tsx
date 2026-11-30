@@ -1,6 +1,6 @@
 import type { TemplateProps } from "../types";
 import { visibleSections, FONT_STACKS } from "../types";
-import { renderSectionBody, label } from "../blocks";
+import { renderSectionBody, label, hexToRgba } from "../blocks";
 import { contactList } from "../contact";
 
 export function StageExecutiveTemplate({ doc, design, layout }: TemplateProps) {
@@ -37,11 +37,11 @@ export function StageExecutiveTemplate({ doc, design, layout }: TemplateProps) {
           marginBottom: "0.5em"
         }}>
           <div style={{
-            fontSize: "1.9em",
+            fontSize: "2em",
             fontWeight: 700,
             color: "#0f172a",
             textTransform: "uppercase",
-            letterSpacing: "0.02em",
+            letterSpacing: "0.01em",
             margin: 0
           }}>
             {doc.full_name || "Nombre Completo"}
@@ -83,12 +83,16 @@ export function StageExecutiveTemplate({ doc, design, layout }: TemplateProps) {
               fontSize: "1.05em",
               fontWeight: 700,
               color: "#0f172a",
-              borderBottom: `1.5px solid ${accent}`,
+              borderBottom: `1.5px solid ${hexToRgba(accent, 0.35)}`,
               paddingBottom: "0.2em",
               marginBottom: "0.45em",
               textTransform: "uppercase",
-              letterSpacing: "0.04em"
+              letterSpacing: "0.04em",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4em"
             }}>
+              <span style={{ display: "inline-block", width: "6px", height: "6px", background: accent, borderRadius: "50%", flexShrink: 0 }} />
               {label(key)}
             </h2>
             <div style={{ color: "#27272a", fontFamily: FONT_STACKS[design.bodyFont] }}>
@@ -134,7 +138,7 @@ export function StageExecutiveTemplate({ doc, design, layout }: TemplateProps) {
                 fontSize: "0.95em",
                 fontWeight: 700,
                 color: "#0f172a",
-                borderBottom: "1px solid #e2e8f0",
+                borderBottom: `2px solid ${accent}`,
                 paddingBottom: "0.2em",
                 marginBottom: "0.4em",
                 textTransform: "uppercase",
