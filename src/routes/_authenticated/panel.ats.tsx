@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ShieldCheck, Loader2, CheckCircle2, AlertTriangle, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useSettings } from "@/lib/settings";
 import { analyzeAts } from "@/lib/ats.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,14 +33,14 @@ type AtsResult = {
   missingKeywords: string[];
 };
 
-function resumeToText(r: Resume) {
+function resumeToText(r: Resume, lang: string) {
   const parts = [
     r.full_name,
     r.headline,
     r.summary,
     (r.skills ?? []).join(", "),
     ...(r.experience ?? []).map(
-      (e) => `${e.role ?? ""} en ${e.company ?? ""} (${e.period ?? ""}): ${e.description ?? ""}`,
+      (e) => `${e.role ?? ""} ${lang === "en" ? "at" : "en"} ${e.company ?? ""} (${e.period ?? ""}): ${e.description ?? ""}`,
     ),
     ...(r.education ?? []).map((e) => `${e.degree ?? ""} - ${e.school ?? ""} (${e.period ?? ""})`),
   ];
@@ -48,6 +49,7 @@ function resumeToText(r: Resume) {
 
 function AtsPage() {
   const analyze = useServerFn(analyzeAts);
+  const { t, lang } = useSettings();
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [job, setJob] = useState("");
@@ -69,17 +71,17 @@ function AtsPage() {
   async function run() {
     const resume = resumes.find((r) => r.id === selected);
     if (!resume) {
-      toast.error("Selecciona un CV para analizar");
+      toast.error(t("panel.ats.selectError"));
       return;
     }
     setLoading(true);
     setResult(null);
     try {
-      const res = await analyze({ data: { resumeText: resumeToText(resume), jobDescription: job } });
+      const res = await analyze({ data: { resumeText: resumeToText(resume, lang), jobDescription: job } });
       setResult(res);
     } catch (e) {
       console.error(e);
-      toast.error("No se pudo analizar el CV. Inténtalo de nuevo.");
+      toast.error(t("panel.ats.analyzeError"));
     } finally {
       setLoading(false);
     }
@@ -100,9 +102,9 @@ function AtsPage() {
           <ShieldCheck className="h-5 w-5" />
         </span>
         <div>
-          <h1 className="font-display text-2xl font-bold">Verificador ATS</h1>
+          <h1 className="font-display text-2xl font-bold">{t("panel.ats.title")}</h1>
           <p className="text-sm text-muted-foreground">
-            Descubre qué tan compatible es tu CV con los filtros automáticos.
+            {t("panel.ats.subtitle")}
           </p>
         </div>
       </div>
@@ -111,10 +113,10 @@ function AtsPage() {
         <div className="rounded-2xl border border-border bg-card p-6">
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Selecciona tu CV</Label>
+              <Label>{t("panel.ats.selectLabel")}</Label>
               {resumes.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Aún no tienes CVs. Crea uno primero.
+                  {t("panel.ats.noResumes")}
                 </p>
               ) : (
                 <select
@@ -131,22 +133,22 @@ function AtsPage() {
               )}
             </div>
             <div className="space-y-1.5">
-              <Label>Descripción del puesto (opcional)</Label>
+              <Label>{t("panel.ats.jobLabel")}</Label>
               <Textarea
                 value={job}
                 onChange={(e) => setJob(e.target.value)}
-                placeholder="Pega aquí la vacante para un análisis más preciso."
+                placeholder={t("panel.ats.jobPh")}
                 rows={6}
               />
             </div>
             <Button className="w-full gap-2" onClick={run} disabled={loading || resumes.length === 0}>
               {loading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Analizando...
+                  <Loader2 className="h-4 w-4 animate-spin" /> {t("panel.ats.analyzing")}
                 </>
               ) : (
                 <>
-                  <ShieldCheck className="h-4 w-4" /> Analizar CV
+                  <ShieldCheck className="h-4 w-4" /> {t("panel.ats.analyze")}
                 </>
               )}
             </Button>
@@ -157,22 +159,22 @@ function AtsPage() {
           {!result ? (
             <div className="flex h-full min-h-48 flex-col items-center justify-center text-center text-sm text-muted-foreground">
               <ShieldCheck className="mb-3 h-10 w-10 opacity-40" />
-              Tu análisis ATS aparecerá aquí.
+              {t("panel.ats.emptyResult")}
             </div>
           ) : (
             <div className="space-y-5">
               <div className="flex items-center gap-4">
                 <div className={`font-display text-4xl font-bold ${scoreColor}`}>{result.score}</div>
-                <div className="text-sm text-muted-foreground">/ 100 compatibilidad ATS</div>
+                <div className="text-sm text-muted-foreground">{t("panel.ats.scoreSuffix")}</div>
               </div>
               <p className="text-sm">{result.summary}</p>
 
-              <Section icon={CheckCircle2} color="text-emerald-500" title="Fortalezas" items={result.strengths} />
-              <Section icon={AlertTriangle} color="text-amber-500" title="Mejoras sugeridas" items={result.improvements} />
+              <Section icon={CheckCircle2} color="text-emerald-500" title={t("panel.ats.strengths")} items={result.strengths} />
+              <Section icon={AlertTriangle} color="text-amber-500" title={t("panel.ats.improvements")} items={result.improvements} />
               {result.missingKeywords.length > 0 && (
                 <div>
                   <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
-                    <Tag className="h-4 w-4 text-primary" /> Palabras clave faltantes
+                    <Tag className="h-4 w-4 text-primary" /> {t("panel.ats.missingKeywords")}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {result.missingKeywords.map((k) => (
