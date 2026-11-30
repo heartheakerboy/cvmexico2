@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useSettings } from "@/lib/settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,19 +33,31 @@ type Item = {
   created_at: string;
 };
 
-const TABS: { key: Kind | "todos"; label: string; icon: typeof FileText }[] = [
-  { key: "todos", label: "Todos", icon: Download },
-  { key: "pdf", label: "PDF descargados", icon: FileText },
-  { key: "docx", label: "DOCX descargados", icon: FileType2 },
-  { key: "link", label: "Enlaces compartidos", icon: Link2 },
-  { key: "generado", label: "Archivos generados", icon: Sparkles },
+const TABS: { key: Kind | "todos"; labelKey: string; icon: typeof FileText }[] = [
+  { key: "todos", labelKey: "panel.descargas.tabAll", icon: Download },
+  { key: "pdf", labelKey: "panel.descargas.tabPdf", icon: FileText },
+  { key: "docx", labelKey: "panel.descargas.tabDocx", icon: FileType2 },
+  { key: "link", labelKey: "panel.descargas.tabLink", icon: Link2 },
+  { key: "generado", labelKey: "panel.descargas.tabGenerated", icon: Sparkles },
 ];
 
-const kindMeta: Record<Kind, { label: string; icon: typeof FileText; color: string }> = {
-  pdf: { label: "PDF", icon: FileText, color: "text-red-500 bg-red-500/10" },
-  docx: { label: "DOCX", icon: FileType2, color: "text-blue-500 bg-blue-500/10" },
-  link: { label: "Enlace", icon: Link2, color: "text-emerald-500 bg-emerald-500/10" },
-  generado: { label: "Generado", icon: Sparkles, color: "text-primary bg-primary/10" },
+const kindMeta: Record<Kind, { labelKey: string; icon: typeof FileText; color: string }> = {
+  pdf: { labelKey: "panel.descargas.kindPdf", icon: FileText, color: "text-red-500 bg-red-500/10" },
+  docx: { labelKey: "panel.descargas.kindDocx", icon: FileType2, color: "text-blue-500 bg-blue-500/10" },
+  link: { labelKey: "panel.descargas.kindLink", icon: Link2, color: "text-emerald-500 bg-emerald-500/10" },
+  generado: { labelKey: "panel.descargas.kindGenerated", icon: Sparkles, color: "text-primary bg-primary/10" },
+};
+
+// FIX-19: downloads.source is stored as a language-neutral code
+// ("manual_upload" / "shared_link" / "cv_generated"); legacy rows written
+// with the old Spanish strings are mapped to the same keys at render time.
+const SOURCE_KEYS: Record<string, string> = {
+  manual_upload: "panel.descargas.source.manualUpload",
+  shared_link: "panel.descargas.source.sharedLink",
+  cv_generated: "panel.descargas.source.cvGenerated",
+  "Subida manual": "panel.descargas.source.manualUpload",
+  "Enlace compartido": "panel.descargas.source.sharedLink",
+  "CV Generado": "panel.descargas.source.cvGenerated",
 };
 
 function fmtSize(n: number | null) {
@@ -55,6 +68,12 @@ function fmtSize(n: number | null) {
 }
 
 function DescargasPage() {
+  const { t, formatDate } = useSettings();
+  const sourceLabel = (s: string | null) => {
+    if (!s) return "";
+    const key = SOURCE_KEYS[s];
+    return key ? t(key) : s;
+  };
   const getSignedDownloadUrlFn = useServerFn(getSignedDownloadUrl);
   const deleteFileFn = useServerFn(deleteFile);
 
@@ -85,18 +104,18 @@ function DescargasPage() {
     if (item.storage_path) {
       const res = await getSignedDownloadUrlFn({ data: { storagePath: item.storage_path, expiresInSeconds: 3600 } });
       if (res?.signedUrl) window.open(res.signedUrl, "_blank");
-      else toast.error("No se pudo abrir el archivo");
+      else toast.error(t("panel.descargas.openError"));
     }
   }
 
   async function copyLink(item: Item) {
     if (item.kind === "link" && item.url) {
       await navigator.clipboard.writeText(item.url);
-      return toast.success("Enlace copiado");
+      return toast.success(t("panel.descargas.linkCopied"));
     }
     if (item.storage_path) {
       const res = await getSignedDownloadUrlFn({ data: { storagePath: item.storage_path, expiresInSeconds: 60 * 60 * 24 * 7 } });
-      if (res?.signedUrl) { await navigator.clipboard.writeText(res.signedUrl); toast.success("Enlace copiado (válido 7 días)"); }
+      if (res?.signedUrl) { await navigator.clipboard.writeText(res.signedUrl); toast.success(t("panel.descargas.linkCopied7d")); }
     }
   }
 
@@ -109,7 +128,7 @@ function DescargasPage() {
       }
     }
     const { error } = await supabase.from("downloads").delete().eq("id", item.id);
-    if (error) return toast.error("No se pudo eliminar");
+    if (error) return toast.error(t("panel.descargas.deleteError"));
     setItems((l) => l.filter((x) => x.id !== item.id));
   }
 
@@ -124,17 +143,17 @@ function DescargasPage() {
             <Download className="h-5 w-5" />
           </span>
           <div>
-            <h1 className="font-display text-2xl font-bold">Centro de descargas</h1>
-            <p className="text-sm text-muted-foreground">Todos tus archivos en un solo lugar.</p>
+            <h1 className="font-display text-2xl font-bold">{t("panel.descargas.title")}</h1>
+            <p className="text-sm text-muted-foreground">{t("panel.descargas.subtitle")}</p>
           </div>
         </div>
         <div className="flex gap-2">
           <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline"><Upload className="h-4 w-4" /> Subir archivo</Button>
+              <Button variant="outline"><Upload className="h-4 w-4" /> {t("panel.descargas.uploadFile")}</Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">
-              <DialogHeader><DialogTitle>Subir archivos a R2 Storage</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{t("panel.descargas.uploadTitle")}</DialogTitle></DialogHeader>
               <div className="py-4">
                 <Uploader
                   folder={`users/${uid || "anonymous"}`}
@@ -151,7 +170,7 @@ function DescargasPage() {
                       kind,
                       storage_path: file.path,
                       size_bytes: file.size,
-                      source: "Subida manual",
+                      source: "manual_upload",
                     }).select("id, title, kind, storage_path, url, source, size_bytes, created_at").single();
                     
                     if (!error && data) {
@@ -165,17 +184,17 @@ function DescargasPage() {
 
           <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
             <DialogTrigger asChild>
-              <Button><Plus className="h-4 w-4" /> Agregar enlace</Button>
+              <Button><Plus className="h-4 w-4" /> {t("panel.descargas.addLink")}</Button>
             </DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Agregar enlace compartido</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{t("panel.descargas.addLinkTitle")}</DialogTitle></DialogHeader>
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Nombre</Label>
-                  <Input value={linkTitle} onChange={(e) => setLinkTitle(e.target.value)} placeholder="Ej. Mi CV en línea" />
+                  <Label className="text-xs">{t("panel.descargas.nameLabel")}</Label>
+                  <Input value={linkTitle} onChange={(e) => setLinkTitle(e.target.value)} placeholder={t("panel.descargas.namePh")} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">URL</Label>
+                  <Label className="text-xs">{t("panel.descargas.urlLabel")}</Label>
                   <Input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." />
                 </div>
               </div>
@@ -183,13 +202,13 @@ function DescargasPage() {
                 <Button onClick={async () => {
                   if (!uid || !linkUrl.trim()) return;
                   const { data, error } = await supabase.from("downloads").insert({
-                    user_id: uid, title: linkTitle.trim() || linkUrl.trim(), kind: "link", url: linkUrl.trim(), source: "Enlace compartido",
+                    user_id: uid, title: linkTitle.trim() || linkUrl.trim(), kind: "link", url: linkUrl.trim(), source: "shared_link",
                   }).select("id, title, kind, storage_path, url, source, size_bytes, created_at").single();
-                  if (error || !data) return toast.error("No se pudo guardar el enlace");
+                  if (error || !data) return toast.error(t("panel.descargas.linkSaveError"));
                   setItems((l) => [data as Item, ...l]);
                   setLinkOpen(false); setLinkTitle(""); setLinkUrl("");
-                  toast.success("Enlace agregado");
-                }}><Link2 className="h-4 w-4" /> Guardar enlace</Button>
+                  toast.success(t("panel.descargas.linkAdded"));
+                }}><Link2 className="h-4 w-4" /> {t("panel.descargas.saveLink")}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -208,7 +227,7 @@ function DescargasPage() {
               </span>
               <div>
                 <p className="text-2xl font-bold">{count(k)}</p>
-                <p className="text-xs text-muted-foreground">{TABS.find((t) => t.key === k)?.label}</p>
+                <p className="text-xs text-muted-foreground">{t(TABS.find((tb) => tb.key === k)?.labelKey ?? "")}</p>
               </div>
             </button>
           );
@@ -217,12 +236,12 @@ function DescargasPage() {
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)}
+        {TABS.map((tb) => (
+          <button key={tb.key} onClick={() => setTab(tb.key)}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition ${
-              tab === t.key ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"
+              tab === tb.key ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"
             }`}>
-            <t.icon className="h-3.5 w-3.5" /> {t.label}
+            <tb.icon className="h-3.5 w-3.5" /> {t(tb.labelKey)}
           </button>
         ))}
       </div>
@@ -233,8 +252,8 @@ function DescargasPage() {
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/50 px-6 py-16 text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary"><Download className="h-6 w-6" /></span>
-          <h2 className="mt-4 font-display text-lg font-semibold">Sin archivos aún</h2>
-          <p className="mt-2 max-w-md text-sm text-muted-foreground">Sube un archivo o agrega un enlace para verlo aquí.</p>
+          <h2 className="mt-4 font-display text-lg font-semibold">{t("panel.descargas.emptyTitle")}</h2>
+          <p className="mt-2 max-w-md text-sm text-muted-foreground">{t("panel.descargas.emptyDesc")}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -248,16 +267,16 @@ function DescargasPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{item.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {M.label}
+                    {t(M.labelKey)}
                     {item.size_bytes ? ` · ${fmtSize(item.size_bytes)}` : ""}
-                    {item.source ? ` · ${item.source}` : ""}
-                    {` · ${new Date(item.created_at).toLocaleDateString("es-MX")}`}
+                    {item.source ? ` · ${sourceLabel(item.source)}` : ""}
+                    {` · ${formatDate(item.created_at)}`}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  <Button variant="ghost" size="icon" onClick={() => copyLink(item)} title="Copiar enlace"><Copy className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => open(item)} title="Abrir"><ExternalLink className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => remove(item)} title="Eliminar"><Trash2 className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => copyLink(item)} title={t("panel.descargas.copyLink")}><Copy className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => open(item)} title={t("panel.descargas.open")}><ExternalLink className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => remove(item)} title={t("panel.descargas.delete")}><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
             );
