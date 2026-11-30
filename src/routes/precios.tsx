@@ -45,8 +45,8 @@ const proFeaturesKeys = [
 function PreciosPage() {
   const [annual, setAnnual] = useState(true);
   const { t } = useSettings();
-  const [monthlyPrice, setMonthlyPrice] = useState(100);
-  const [annualPrice, setAnnualPrice] = useState(70);
+  const [monthlyPrice, setMonthlyPrice] = useState(99);
+  const [annualPrice, setAnnualPrice] = useState(69);
 
   const [user, setUser] = useState<any>(null);
 
