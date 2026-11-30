@@ -465,8 +465,8 @@ function Index() {
                   </div>
                 </div>
                 <div className="p-2.5">
-                  <p className="truncate text-xs font-semibold">{tpl.name}</p>
-                  <p className="truncate text-[11px] text-muted-foreground">{tpl.category}</p>
+                  <p className="line-clamp-2 leading-snug text-xs font-semibold">{tpl.name}</p>
+                  <p className="line-clamp-2 leading-snug text-[11px] text-muted-foreground">{tpl.category}</p>
                 </div>
               </Link>
             </motion.div>
