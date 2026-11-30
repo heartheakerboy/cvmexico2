@@ -1,6 +1,6 @@
 import type { TemplateProps } from "../types";
 import { visibleSections, FONT_STACKS } from "../types";
-import { renderSectionBody, label } from "../blocks";
+import { renderSectionBody, label, hexToRgba } from "../blocks";
 import { contactList } from "../contact";
 
 export function StageSeniorTemplate({ doc, design, layout }: TemplateProps) {
@@ -38,11 +38,11 @@ export function StageSeniorTemplate({ doc, design, layout }: TemplateProps) {
         }}>
           <div style={{
             fontFamily: FONT_STACKS[design.headingFont],
-            fontSize: "1.9em",
+            fontSize: "2em",
             fontWeight: 800,
             color: "#0f172a",
             margin: 0,
-            letterSpacing: "0.01em"
+            letterSpacing: "-0.01em"
           }}>
             {doc.full_name || "Nombre Completo"}
           </div>
@@ -82,7 +82,7 @@ export function StageSeniorTemplate({ doc, design, layout }: TemplateProps) {
               fontSize: "1.05em",
               fontWeight: 700,
               color: "#0f172a",
-              borderBottom: "1.5px solid #e2e8f0",
+              borderBottom: `1.5px solid ${hexToRgba(accent, 0.35)}`,
               paddingBottom: "0.2em",
               marginBottom: "0.45em",
               textTransform: "uppercase",
@@ -91,7 +91,7 @@ export function StageSeniorTemplate({ doc, design, layout }: TemplateProps) {
               alignItems: "center",
               gap: "0.4em"
             }}>
-              <span style={{ display: "inline-block", width: "4px", height: "1.1em", background: accent, borderRadius: "2px" }} />
+              <span style={{ display: "inline-block", width: "6px", height: "6px", background: accent, borderRadius: "50%", flexShrink: 0 }} />
               {label(key)}
             </h2>
             <div style={{ color: "#334155" }}>
