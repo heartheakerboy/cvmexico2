@@ -71,7 +71,7 @@ function PlantillasPage() {
               key={tpl.id}
               className="group overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-lg flex flex-col justify-between"
             >
-              <Link to={targetUrl} className="relative aspect-[3/4] overflow-hidden bg-secondary/10 p-2 flex-1 block">
+              <Link to={targetUrl} className="relative aspect-[210/297] overflow-hidden bg-secondary/10 p-2 flex-1 block">
                 <div className="h-full overflow-hidden rounded-lg border bg-white shadow-sm transition-transform duration-200 group-hover:scale-[1.02]">
                   <ResumeThumb templateId={tpl.id} accent={tpl.accent} />
                 </div>
