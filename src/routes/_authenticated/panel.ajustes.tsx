@@ -66,11 +66,11 @@ function AjustesPage() {
 
   async function updatePassword() {
     if (pw.next.length < 6) return toast.error(t("settings.password.new") + " ≥ 6");
-    if (pw.next !== pw.confirm) return toast.error(lang === "es" ? "Las contraseñas no coinciden" : "Passwords do not match");
+    if (pw.next !== pw.confirm) return toast.error(t("settings.password.mismatch"));
     setSavingPw(true);
     const { error } = await supabase.auth.updateUser({ password: pw.next });
     setSavingPw(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(t("settings.password.updateError"));
     setPw({ next: "", confirm: "" });
     toast.success(t("common.saved"));
   }
@@ -81,10 +81,10 @@ function AjustesPage() {
       const { deleteMyAccount } = await import("@/lib/account.functions");
       await deleteMyAccount();
       await supabase.auth.signOut();
-      toast.success(lang === "es" ? "Cuenta eliminada" : "Account deleted");
+      toast.success(t("settings.account.deleted"));
       navigate({ to: "/" });
     } catch {
-      toast.error(lang === "es" ? "No se pudo eliminar la cuenta" : "Could not delete the account");
+      toast.error(t("settings.account.deleteError"));
     } finally {
       setDeleting(false);
     }
