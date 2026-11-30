@@ -744,7 +744,7 @@ const es = {
   "pricing.proCta": "Elegir Pro",
   "pricing.proPopular": "Más popular",
   "pricing.billingSuffix": " MXN / mes",
-  "pricing.billingAnnualFactured": "Facturado anualmente ($1,188 MXN)",
+  "pricing.billingAnnualFactured": "Facturado anualmente ($840 MXN)",
   "pricing.billingMonthlyFactured": "Facturado mensualmente",
   "pricing.paymentMethodsTitle": "Métodos de pago disponibles",
   "pricing.paymentMethodsOxxo": "OXXO (efectivo)",
