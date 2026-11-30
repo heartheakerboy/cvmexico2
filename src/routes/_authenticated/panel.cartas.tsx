@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Mail, Loader2, Plus, Wand2, Trash2, Save, Copy, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useSettings } from "@/lib/settings";
 import { generateCoverLetter } from "@/lib/cartas.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,13 @@ type Carta = {
   updated_at: string;
 };
 
+// FIX-19: language-neutral code stored as the default title; translated at render.
+const DEFAULT_LETTER_TITLE = "letter_default";
+
 function CartasPage() {
+  const { t } = useSettings();
+  const displayTitle = (title: string) =>
+    title === DEFAULT_LETTER_TITLE ? t("panel.cartas.defaultTitle") : title;
   const [letters, setLetters] = useState<Carta[]>([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<Carta | null>(null);
@@ -47,20 +54,20 @@ function CartasPage() {
     if (!uid) return;
     const { data, error } = await supabase
       .from("cover_letters")
-      .insert({ user_id: uid, title: "Nueva carta" })
+      .insert({ user_id: uid, title: DEFAULT_LETTER_TITLE })
       .select("id, title, company, role, content, updated_at")
       .single();
-    if (error || !data) return toast.error("No se pudo crear la carta");
+    if (error || !data) return toast.error(t("panel.cartas.createError"));
     setLetters((l) => [data as Carta, ...l]);
     setActive(data as Carta);
   }
 
   async function remove(id: string) {
     const { error } = await supabase.from("cover_letters").delete().eq("id", id);
-    if (error) return toast.error("No se pudo eliminar");
+    if (error) return toast.error(t("panel.cartas.deleteError"));
     setLetters((l) => l.filter((x) => x.id !== id));
     if (active?.id === id) setActive(null);
-    toast.success("Carta eliminada");
+    toast.success(t("panel.cartas.deleted"));
   }
 
   if (active) {
@@ -84,14 +91,14 @@ function CartasPage() {
             <Mail className="h-5 w-5" />
           </span>
           <div>
-            <h1 className="font-display text-2xl font-bold">Cartas de presentación</h1>
+            <h1 className="font-display text-2xl font-bold">{t("panel.cartas.title")}</h1>
             <p className="text-sm text-muted-foreground">
-              Crea cartas persuasivas con IA en minutos.
+              {t("panel.cartas.subtitle")}
             </p>
           </div>
         </div>
         <Button className="gap-2" onClick={create}>
-          <Plus className="h-4 w-4" /> Nueva carta
+          <Plus className="h-4 w-4" /> {t("panel.cartas.newLetter")}
         </Button>
       </div>
 
@@ -104,12 +111,12 @@ function CartasPage() {
           <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Mail className="h-6 w-6" />
           </span>
-          <h2 className="mt-4 font-display text-lg font-semibold">Aún no tienes cartas</h2>
+          <h2 className="mt-4 font-display text-lg font-semibold">{t("panel.cartas.emptyTitle")}</h2>
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
-            Crea tu primera carta de presentación y deja que la IA la redacte por ti.
+            {t("panel.cartas.emptyDesc")}
           </p>
           <Button className="mt-5 gap-2" onClick={create}>
-            <Plus className="h-4 w-4" /> Crear carta
+            <Plus className="h-4 w-4" /> {t("panel.cartas.createLetter")}
           </Button>
         </div>
       ) : (
@@ -120,18 +127,18 @@ function CartasPage() {
               className="group flex flex-col rounded-2xl border border-border bg-card p-5 transition-shadow hover:shadow-md"
             >
               <button className="flex-1 text-left" onClick={() => setActive(c)}>
-                <h3 className="font-semibold">{c.title}</h3>
+                <h3 className="font-semibold">{displayTitle(c.title)}</h3>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {c.company || "Sin empresa"}
+                  {c.company || t("panel.cartas.noCompany")}
                   {c.role ? ` · ${c.role}` : ""}
                 </p>
                 <p className="mt-3 line-clamp-3 text-sm text-muted-foreground">
-                  {c.content || "Carta vacía. Ábrela para redactarla."}
+                  {c.content || t("panel.cartas.emptyContent")}
                 </p>
               </button>
               <div className="mt-4 flex items-center justify-between">
                 <Button size="sm" variant="outline" onClick={() => setActive(c)}>
-                  Abrir
+                  {t("panel.cartas.open")}
                 </Button>
                 <Button
                   size="icon"
@@ -159,6 +166,7 @@ function CartaEditor({
   onBack: () => void;
   onSaved: (c: Carta) => void;
 }) {
+  const { t } = useSettings();
   const generate = useServerFn(generateCoverLetter);
   const [title, setTitle] = useState(carta.title);
   const [company, setCompany] = useState(carta.company ?? "");
@@ -171,23 +179,23 @@ function CartaEditor({
 
   async function handleGenerate() {
     if (!company.trim() || !role.trim()) {
-      toast.error("Escribe la empresa y el puesto");
+      toast.error(t("panel.cartas.generateErrorFields"));
       return;
     }
     setGenerating(true);
     try {
       const res = await generate({ data: { company, role, fullName, highlights } });
       setContent(res.content);
-      toast.success("¡Carta generada!");
+      toast.success(t("panel.cartas.generated"));
     } catch (e: any) {
       console.error(e);
       const msg = e?.message || "";
       if (msg.includes("Unauthorized") || msg.includes("No authorization") || msg.includes("token")) {
-        toast.error("Sesión no válida o expirada. Por favor recarga la página o inicia sesión de nuevo.");
+        toast.error(t("panel.cartas.generateErrorSession"));
       } else if (msg) {
-        toast.error(`No se pudo generar: ${msg}`);
+        toast.error(t("panel.cartas.generateError"));
       } else {
-        toast.error("No se pudo generar la carta. Inténtalo de nuevo.");
+        toast.error(t("panel.cartas.generateError"));
       }
     } finally {
       setGenerating(false);
@@ -203,14 +211,14 @@ function CartaEditor({
       .select("id, title, company, role, content, updated_at")
       .single();
     setSaving(false);
-    if (error || !data) return toast.error("No se pudo guardar");
+    if (error || !data) return toast.error(t("panel.cartas.saveError"));
     onSaved(data as Carta);
-    toast.success("Carta guardada");
+    toast.success(t("panel.cartas.saved"));
   }
 
   function copy() {
     navigator.clipboard.writeText(content);
-    toast.success("Carta copiada");
+    toast.success(t("panel.cartas.copied"));
   }
 
   return (
@@ -219,46 +227,46 @@ function CartaEditor({
         onClick={onBack}
         className="mb-4 flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" /> Volver a mis cartas
+        <ArrowLeft className="h-4 w-4" /> {t("panel.cartas.back")}
       </button>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
           <div className="space-y-1.5">
-            <Label>Título</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Label>{t("panel.cartas.titleLabel")}</Label>
+            <Input value={title === DEFAULT_LETTER_TITLE ? t("panel.cartas.defaultTitle") : title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Empresa *</Label>
-              <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Ej. Grupo Bimbo" />
+              <Label>{t("panel.cartas.companyLabel")}</Label>
+              <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder={t("panel.cartas.companyPh")} />
             </div>
             <div className="space-y-1.5">
-              <Label>Puesto *</Label>
-              <Input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Ej. Analista de datos" />
+              <Label>{t("panel.cartas.roleLabel")}</Label>
+              <Input value={role} onChange={(e) => setRole(e.target.value)} placeholder={t("panel.cartas.rolePh")} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label>Tu nombre</Label>
-            <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Nombre completo" />
+            <Label>{t("panel.cartas.nameLabel")}</Label>
+            <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={t("panel.cartas.namePh")} />
           </div>
           <div className="space-y-1.5">
-            <Label>Logros a destacar (opcional)</Label>
+            <Label>{t("panel.cartas.highlightsLabel")}</Label>
             <Textarea
               value={highlights}
               onChange={(e) => setHighlights(e.target.value)}
-              placeholder="Experiencia, resultados, habilidades clave..."
+              placeholder={t("panel.cartas.highlightsPh")}
               rows={3}
             />
           </div>
           <Button className="w-full gap-2" onClick={handleGenerate} disabled={generating}>
             {generating ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Generando...
+                <Loader2 className="h-4 w-4 animate-spin" /> {t("panel.cartas.generating")}
               </>
             ) : (
               <>
-                <Wand2 className="h-4 w-4" /> Generar con IA
+                <Wand2 className="h-4 w-4" /> {t("panel.cartas.generate")}
               </>
             )}
           </Button>
@@ -266,20 +274,20 @@ function CartaEditor({
 
         <div className="flex flex-col rounded-2xl border border-border bg-card p-6">
           <div className="mb-3 flex items-center justify-between">
-            <Label>Contenido de la carta</Label>
+            <Label>{t("panel.cartas.contentLabel")}</Label>
             <Button size="sm" variant="ghost" className="gap-1.5" onClick={copy} disabled={!content}>
-              <Copy className="h-3.5 w-3.5" /> Copiar
+              <Copy className="h-3.5 w-3.5" /> {t("panel.cartas.copy")}
             </Button>
           </div>
           <Textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Aquí aparecerá tu carta. También puedes escribirla o editarla manualmente."
+            placeholder={t("panel.cartas.contentPh")}
             className="min-h-[360px] flex-1 resize-none"
           />
           <Button className="mt-4 gap-2" onClick={save} disabled={saving}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            Guardar carta
+            {t("panel.cartas.save")}
           </Button>
         </div>
       </div>
