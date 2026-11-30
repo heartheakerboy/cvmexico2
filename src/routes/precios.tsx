@@ -45,8 +45,8 @@ const proFeaturesKeys = [
 function PreciosPage() {
   const [annual, setAnnual] = useState(true);
   const { t } = useSettings();
-  const [monthlyPrice, setMonthlyPrice] = useState(139);
-  const [annualPrice, setAnnualPrice] = useState(99);
+  const [monthlyPrice, setMonthlyPrice] = useState(100);
+  const [annualPrice, setAnnualPrice] = useState(70);
 
   const [user, setUser] = useState<any>(null);
 
@@ -106,19 +106,19 @@ function PreciosPage() {
       subtitle={t("pricing.subtitle")}
     >
       <div className="mb-10 flex items-center justify-center gap-3">
-        <span className={annual ? "text-muted-foreground" : "font-semibold"}>{t("pricing.billingMonthly")}</span>
+        <span className={annual ? "whitespace-nowrap text-muted-foreground" : "whitespace-nowrap font-semibold"}>{t("pricing.billingMonthly")}</span>
         <button
           onClick={() => setAnnual((v) => !v)}
-          className="relative h-7 w-12 rounded-full bg-primary transition-colors"
+          className="relative h-7 w-12 shrink-0 rounded-full bg-primary transition-colors"
           aria-label="Cambiar facturación"
         >
           <span
-            className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${
-              annual ? "translate-x-6" : "translate-x-1"
+            className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform ${
+              annual ? "translate-x-5" : "translate-x-0"
             }`}
           />
         </button>
-        <span className={annual ? "font-semibold" : "text-muted-foreground"}>
+        <span className={annual ? "whitespace-nowrap font-semibold" : "whitespace-nowrap text-muted-foreground"}>
           {t("pricing.billingAnnual")} <Badge variant="secondary" className="ml-1">{t("pricing.billingSave")}</Badge>
         </span>
       </div>
