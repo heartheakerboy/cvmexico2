@@ -744,7 +744,7 @@ const en = {
   "pricing.proCta": "Choose Pro",
   "pricing.proPopular": "Most popular",
   "pricing.billingSuffix": " MXN / month",
-  "pricing.billingAnnualFactured": "Billed annually ($1,188 MXN)",
+  "pricing.billingAnnualFactured": "Billed annually ($840 MXN)",
   "pricing.billingMonthlyFactured": "Billed monthly",
   "pricing.paymentMethodsTitle": "Available payment methods",
   "pricing.paymentMethodsOxxo": "OXXO (cash)",
