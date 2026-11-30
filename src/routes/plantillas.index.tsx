@@ -83,17 +83,17 @@ function PlantillasPage() {
                   </Badge>
                 )}
               </Link>
-              <div className="flex items-center justify-between p-4 bg-card border-t shrink-0">
-                <div className="min-w-0 flex-1 mr-2">
+              <div className="flex flex-col items-start gap-2 p-4 bg-card border-t shrink-0">
+                <div className="min-w-0 w-full">
                   <Link to={targetUrl}>
-                    <h3 className="font-semibold truncate text-sm hover:text-primary transition-colors" title={displayName}>
+                    <h3 className="font-semibold text-sm leading-snug line-clamp-2 hover:text-primary transition-colors" title={displayName}>
                       {displayName}
                     </h3>
                   </Link>
                   <p className="text-xs text-muted-foreground">{displayCat}</p>
                 </div>
-                <Link to={targetUrl}>
-                  <Button size="sm" variant="outline" className="gap-1 text-xs">
+                <Link to={targetUrl} className="w-full">
+                  <Button size="sm" variant="outline" className="gap-1 text-xs w-full justify-center">
                     Ver plantilla <ArrowRight className="h-3 w-3" />
                   </Button>
                 </Link>
