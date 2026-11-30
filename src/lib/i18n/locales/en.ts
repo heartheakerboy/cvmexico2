@@ -1251,6 +1251,7 @@ const en = {
   "editor.templateTitle": "Change template",
   "editor.templateHint": "Your data is kept when you change templates. Only the design changes.",
   "editor.uploadPhoto": "Upload photo",
+  "editor.summaryPh": "A brief description of your professional profile…",
 } as const;
 
 export default en;
