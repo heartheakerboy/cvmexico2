@@ -1,6 +1,6 @@
 import type { TemplateProps } from "../types";
 import { visibleSections, FONT_STACKS } from "../types";
-import { renderSectionBody, label } from "../blocks";
+import { renderSectionBody, label, hexToRgba } from "../blocks";
 import { contactList } from "../contact";
 
 export function StageFresherTemplate({ doc, design, layout }: TemplateProps) {
@@ -38,7 +38,7 @@ export function StageFresherTemplate({ doc, design, layout }: TemplateProps) {
         }}>
           <div style={{
             fontFamily: FONT_STACKS[design.headingFont],
-            fontSize: "1.85em",
+            fontSize: "2em",
             fontWeight: 800,
             color: "#111827",
             margin: 0,
@@ -82,7 +82,7 @@ export function StageFresherTemplate({ doc, design, layout }: TemplateProps) {
               fontSize: "1.05em",
               fontWeight: 700,
               color: "#111827",
-              borderBottom: "1.5px solid #e5e7eb",
+              borderBottom: `1.5px solid ${hexToRgba(accent, 0.35)}`,
               paddingBottom: "0.2em",
               marginBottom: "0.45em",
               textTransform: "uppercase",
