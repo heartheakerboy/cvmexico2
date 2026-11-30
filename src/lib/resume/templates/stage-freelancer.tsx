@@ -67,11 +67,12 @@ export function StageFreelancerTemplate({ doc, design, layout }: TemplateProps) 
           )}
           <div style={{
             fontFamily: FONT_STACKS[design.headingFont],
-            fontSize: "1.35em",
+            fontSize: "1.5em",
             fontWeight: 800,
             color: "#0f172a",
             margin: "0 0 0.2em 0",
-            lineHeight: 1.25
+            lineHeight: 1.2,
+            letterSpacing: "-0.01em"
           }}>
             {doc.full_name || "Tu Nombre"}
           </div>
@@ -124,8 +125,12 @@ export function StageFreelancerTemplate({ doc, design, layout }: TemplateProps) 
                 color: "#0f172a",
                 textTransform: "uppercase",
                 letterSpacing: "0.05em",
-                margin: "0 0 0.5em 0"
+                margin: "0 0 0.5em 0",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.4em"
               }}>
+                <span style={{ display: "inline-block", width: "6px", height: "6px", background: accent, borderRadius: "50%", flexShrink: 0 }} />
                 {label(key)}
               </h3>
               <div style={{ fontSize: "0.88em", color: "#334155" }}>
@@ -151,13 +156,13 @@ export function StageFreelancerTemplate({ doc, design, layout }: TemplateProps) 
               color: "#0f172a",
               display: "flex",
               alignItems: "center",
-              justifyContent: "space-between",
-              borderBottom: `2.5px solid ${hexToRgba(accent, 0.15)}`,
+              gap: "0.4em",
+              borderBottom: `2px solid ${hexToRgba(accent, 0.35)}`,
               paddingBottom: "0.25em",
               marginBottom: "0.5em"
             }}>
-              <span>{label(key)}</span>
-              <span style={{ color: accent, fontSize: "0.7em" }}>★</span>
+              <span style={{ display: "inline-block", width: "6px", height: "6px", background: accent, borderRadius: "50%", flexShrink: 0 }} />
+              {label(key)}
             </h2>
             <div style={{ color: "#334155" }}>
               {renderSectionBody(key, { doc, design, muted })}
