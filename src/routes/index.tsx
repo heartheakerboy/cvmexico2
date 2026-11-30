@@ -234,7 +234,7 @@ const posts = [
 
 function Index() {
   const { t } = useSettings();
-  const [proPrice, setProPrice] = useState(100);
+  const [proPrice, setProPrice] = useState(99);
 
   useEffect(() => {
     async function fetchPlans() {
