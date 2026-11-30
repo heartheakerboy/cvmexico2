@@ -449,7 +449,7 @@ function Index() {
                 to="/plantillas"
                 className="group block overflow-hidden rounded-xl border border-border bg-card transition-all hover:-translate-y-1 hover:shadow-lg"
               >
-                <div className="relative aspect-[3/4] overflow-hidden">
+                <div className="relative aspect-[210/297] overflow-hidden">
                   <ResumeThumb templateId={tpl.id} accent={tpl.accent} />
                   <div className="absolute left-2 top-2 flex flex-col gap-1">
                     {tpl.ats && (
