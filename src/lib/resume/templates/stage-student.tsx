@@ -1,6 +1,6 @@
 import type { TemplateProps } from "../types";
 import { visibleSections, FONT_STACKS } from "../types";
-import { renderSectionBody, label } from "../blocks";
+import { renderSectionBody, label, hexToRgba } from "../blocks";
 import { contactList } from "../contact";
 
 export function StageStudentTemplate({ doc, design, layout }: TemplateProps) {
@@ -46,7 +46,7 @@ export function StageStudentTemplate({ doc, design, layout }: TemplateProps) {
         }}>
           <div style={{
             fontFamily: FONT_STACKS[design.headingFont],
-            fontSize: "1.8em",
+            fontSize: "2em",
             fontWeight: 700,
             color: "#0f172a",
             margin: 0
@@ -89,12 +89,16 @@ export function StageStudentTemplate({ doc, design, layout }: TemplateProps) {
               fontSize: "1.05em",
               fontWeight: 700,
               color: "#0f172a",
-              borderBottom: "1.5px solid #e2e8f0",
+              borderBottom: `1.5px solid ${hexToRgba(accent, 0.35)}`,
               paddingBottom: "0.2em",
               marginBottom: "0.45em",
               textTransform: "uppercase",
-              letterSpacing: "0.04em"
+              letterSpacing: "0.04em",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4em"
             }}>
+              <span style={{ display: "inline-block", width: "6px", height: "6px", background: accent, borderRadius: "50%", flexShrink: 0 }} />
               {label(key)}
             </h2>
             <div style={{ color: "#334155" }}>
