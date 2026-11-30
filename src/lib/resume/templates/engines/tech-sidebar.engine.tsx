@@ -56,8 +56,8 @@ export function TechSidebarEngine({ doc, design, layout }: TemplateProps, cfg?: 
         {/* Name + Headline */}
         <div style={{ borderBottom: `1.5px solid ${hexToRgba(accent, 0.4)}`, paddingBottom: "1em" }}>
           <div style={{
-            fontFamily: FONT_STACKS[design.headingFont], fontSize: "1.2em",
-            fontWeight: 800, color: "#f1f5f9", margin: 0, letterSpacing: "0.01em",
+            fontFamily: FONT_STACKS[design.headingFont], fontSize: "1.3em",
+            fontWeight: 800, color: "#f1f5f9", margin: 0, letterSpacing: "-0.01em",
           }}>{doc.full_name || "Tu Nombre"}</div>
           {doc.headline && (
             <p style={{ color: accent, fontSize: "0.8em", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", marginTop: "0.3em" }}>
@@ -104,7 +104,9 @@ export function TechSidebarEngine({ doc, design, layout }: TemplateProps, cfg?: 
               fontWeight: 700, color: "#0f172a", textTransform: "uppercase",
               letterSpacing: "0.06em", borderBottom: `2px solid ${accent}`,
               paddingBottom: "0.2em", marginBottom: "0.5em",
+              display: "flex", alignItems: "center", gap: "0.4em",
             }}>
+              <span style={{ display: "inline-block", width: "6px", height: "6px", background: accent, borderRadius: "50%", flexShrink: 0 }} />
               {label(key)}
             </h2>
             <div style={{ color: "#334155" }}>
