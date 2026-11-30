@@ -52,8 +52,8 @@ export function CreativeSplitEngine({ doc, design, layout }: TemplateProps, cfg?
         {/* Name + headline */}
         <div style={{ borderBottom: "1px solid rgba(255,255,255,0.3)", paddingBottom: "1em" }}>
           <div style={{
-            fontFamily: FONT_STACKS[design.headingFont], fontSize: "1.25em",
-            fontWeight: 800, color: "#fff", margin: 0, lineHeight: 1.2,
+            fontFamily: FONT_STACKS[design.headingFont], fontSize: "1.35em",
+            fontWeight: 800, color: "#fff", margin: 0, lineHeight: 1.2, letterSpacing: "-0.01em",
           }}>{doc.full_name || "Tu Nombre"}</div>
           {doc.headline && (
             <p style={{ fontSize: "0.8em", fontWeight: 600, color: "rgba(255,255,255,0.85)", textTransform: "uppercase", letterSpacing: "0.04em", marginTop: "0.3em" }}>
@@ -72,7 +72,7 @@ export function CreativeSplitEngine({ doc, design, layout }: TemplateProps, cfg?
           <section key={key}>
             <h3 style={{
               fontSize: "0.75em", fontWeight: 700, textTransform: "uppercase",
-              letterSpacing: "0.08em", color: "rgba(255,255,255,0.6)",
+              letterSpacing: "0.08em", color: "rgba(255,255,255,0.85)",
               borderBottom: "1px solid rgba(255,255,255,0.25)", paddingBottom: "0.2em", marginBottom: "0.5em",
             }}>
               {label(key)}
@@ -94,7 +94,7 @@ export function CreativeSplitEngine({ doc, design, layout }: TemplateProps, cfg?
               fontFamily: FONT_STACKS[design.headingFont], fontSize: "0.95em", fontWeight: 700,
               color: "#0f172a", textTransform: "uppercase", letterSpacing: "0.05em",
               display: "flex", alignItems: "center", gap: "0.5em",
-              borderBottom: `1.5px solid ${hexToRgba(accent, 0.2)}`,
+              borderBottom: `1.5px solid ${hexToRgba(accent, 0.35)}`,
               paddingBottom: "0.2em", marginBottom: "0.5em",
             }}>
               <span style={{ display: "inline-block", width: "4px", height: "0.9em", background: accent, borderRadius: "2px" }} />
