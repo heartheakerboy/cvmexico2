@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useSettings } from "@/lib/settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,10 +34,6 @@ const emptyBilling: Billing = {
   legal_name: "", tax_id: "", company: "", email: "", address: "", city: "", country: "México",
 };
 
-function mxnPrice(price: number, interval: string) {
-  return `$${price.toLocaleString("es-MX")} MXN / ${interval}`;
-}
-
 const statusStyle: Record<Invoice["status"], string> = {
   pagado: "text-emerald-600 bg-emerald-500/10",
   pendiente: "text-amber-600 bg-amber-500/10",
@@ -45,6 +42,18 @@ const statusStyle: Record<Invoice["status"], string> = {
 };
 
 function CuentaPage() {
+  const { t, formatDate, formatNumber } = useSettings();
+  // FIX-19: price number follows the user's locale prefs; the DB interval
+  // ("mensual"/"anual") is translated, anything else is shown as stored.
+  const mxnPrice = (price: number, interval: string) => {
+    const iv = interval.toLowerCase();
+    const label = iv.includes("anual") || iv.includes("annual") || iv.includes("year")
+      ? t("panel.cuenta.intervalAnnual")
+      : iv.includes("mensual") || iv.includes("month")
+        ? t("panel.cuenta.intervalMensual")
+        : interval;
+    return `$${formatNumber(price)} MXN / ${label}`;
+  };
   const [uid, setUid] = useState<string | null>(null);
   const [plan, setPlan] = useState<Plan>("free");
   const [dbPlans, setDbPlans] = useState<DbPlan[]>([]);
@@ -93,16 +102,16 @@ function CuentaPage() {
       const emailParam = billing.email ? `&checkout[email]=${encodeURIComponent(billing.email)}` : "";
       const checkoutUrl = `${baseCheckoutUrl}?checkout[custom][user_id]=${uid}${emailParam}`;
       
-      toast.loading("Redirigiendo al pago seguro...");
+      toast.loading(t("panel.cuenta.redirecting"));
       window.location.href = checkoutUrl;
       return;
     }
 
     const { error } = await supabase.from("profiles").update({ plan: next }).eq("id", uid);
-    if (error) return toast.error("No se pudo actualizar el plan");
+    if (error) return toast.error(t("panel.cuenta.planUpdateError"));
     setPlan(next);
     setUpgradeOpen(false); setCancelOpen(false);
-    toast.success("Plan cancelado. Ahora estás en Free.");
+    toast.success(t("panel.cuenta.planCancelled"));
   }
 
   async function saveBilling() {
@@ -112,8 +121,8 @@ function CuentaPage() {
       user_id: uid, ...billing,
     }, { onConflict: "user_id" });
     setSaving(false);
-    if (error) return toast.error("No se pudieron guardar los datos");
-    toast.success("Datos de facturación guardados");
+    if (error) return toast.error(t("panel.cuenta.billingSaveError"));
+    toast.success(t("panel.cuenta.billingSaved"));
   }
 
   async function applyCoupon() {
@@ -121,13 +130,13 @@ function CuentaPage() {
     setApplying(true);
     const { data: c } = await supabase.from("coupons").select("id, code, percent_off")
       .eq("code", coupon.trim().toUpperCase()).eq("active", true).maybeSingle();
-    if (!c) { setApplying(false); return toast.error("Cupón inválido o expirado"); }
+    if (!c) { setApplying(false); return toast.error(t("panel.cuenta.couponInvalid")); }
     const { error } = await supabase.from("coupon_redemptions").insert({ user_id: uid, coupon_id: c.id });
     setApplying(false);
-    if (error && !error.message.includes("duplicate")) return toast.error("No se pudo aplicar el cupón");
+    if (error && !error.message.includes("duplicate")) return toast.error(t("panel.cuenta.couponError"));
     setDiscount({ code: c.code, percent: c.percent_off });
     setCoupon("");
-    toast.success(`Cupón ${c.code} aplicado: ${c.percent_off}% de descuento`);
+    toast.success(t("panel.cuenta.couponAppliedToast", { code: c.code, percent: c.percent_off }));
   }
 
   if (loading) {
@@ -148,8 +157,8 @@ function CuentaPage() {
           <CreditCard className="h-5 w-5" />
         </span>
         <div>
-          <h1 className="font-display text-2xl font-bold">Suscripción y facturación</h1>
-          <p className="text-sm text-muted-foreground">Gestiona tu plan y tus pagos.</p>
+          <h1 className="font-display text-2xl font-bold">{t("panel.cuenta.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("panel.cuenta.subtitle")}</p>
         </div>
       </div>
 
@@ -161,16 +170,16 @@ function CuentaPage() {
               {plan === "pro" ? <Crown className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
             </span>
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Plan actual</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">{t("panel.cuenta.currentPlan")}</p>
               <p className="font-display text-xl font-bold">{plan === "pro" ? "Pro" : "Free"}</p>
-              {discount && <p className="text-xs text-emerald-600">Cupón {discount.code} · {discount.percent}% de descuento</p>}
+              {discount && <p className="text-xs text-emerald-600">{t("panel.cuenta.couponApplied", { code: discount.code, percent: discount.percent })}</p>}
             </div>
           </div>
           <div className="flex gap-2">
             {plan === "free" ? (
-              <Button onClick={() => setUpgradeOpen(true)}><ArrowUpRight className="h-4 w-4" /> Mejorar plan</Button>
+              <Button onClick={() => setUpgradeOpen(true)}><ArrowUpRight className="h-4 w-4" /> {t("panel.cuenta.upgradePlan")}</Button>
             ) : (
-              <Button variant="outline" onClick={() => setCancelOpen(true)}><XCircle className="h-4 w-4" /> Cancelar plan</Button>
+              <Button variant="outline" onClick={() => setCancelOpen(true)}><XCircle className="h-4 w-4" /> {t("panel.cuenta.cancelPlan")}</Button>
             )}
           </div>
         </div>
@@ -179,7 +188,7 @@ function CuentaPage() {
       {/* Planes */}
       <div className="grid gap-4 md:grid-cols-2">
         {dbPlans.length === 0 && (
-          <p className="text-sm text-muted-foreground col-span-2">Cargando planes...</p>
+          <p className="text-sm text-muted-foreground col-span-2">{t("panel.cuenta.loadingPlans")}</p>
         )}
         {dbPlans.map((p) => {
           const planKey = p.name.toLowerCase() as Plan;
@@ -188,7 +197,7 @@ function CuentaPage() {
             <div key={p.id} className={`rounded-2xl border p-5 ${active ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-lg font-bold">{p.name}</h3>
-                {active && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">Activo</span>}
+                {active && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{t("panel.cuenta.active")}</span>}
               </div>
               <p className="mt-1 text-2xl font-bold">{mxnPrice(p.price, p.interval)}</p>
               <ul className="mt-4 space-y-2">
@@ -199,10 +208,10 @@ function CuentaPage() {
                 ))}
               </ul>
               {!active && planKey === "pro" && (
-                <Button className="mt-5 w-full" onClick={() => setUpgradeOpen(true)}>Mejorar a Pro</Button>
+                <Button className="mt-5 w-full" onClick={() => setUpgradeOpen(true)}>{t("panel.cuenta.upgradeToPro")}</Button>
               )}
               {!active && planKey === "free" && (
-                <Button variant="outline" className="mt-5 w-full" onClick={() => setCancelOpen(true)}>Cambiar a Free</Button>
+                <Button variant="outline" className="mt-5 w-full" onClick={() => setCancelOpen(true)}>{t("panel.cuenta.switchToFree")}</Button>
               )}
             </div>
           );
@@ -212,40 +221,40 @@ function CuentaPage() {
 
       {/* Cupones */}
       <div className="rounded-2xl border border-border bg-card p-5">
-        <h2 className="flex items-center gap-2 font-display text-base font-semibold"><Ticket className="h-4 w-4" /> Cupones</h2>
+        <h2 className="flex items-center gap-2 font-display text-base font-semibold"><Ticket className="h-4 w-4" /> {t("panel.cuenta.couponsTitle")}</h2>
         <div className="mt-4 flex gap-2">
-          <Input value={coupon} placeholder="Ingresa tu código (ej. PRO50)" onChange={(e) => setCoupon(e.target.value)} />
+          <Input value={coupon} placeholder={t("panel.cuenta.couponPh")} onChange={(e) => setCoupon(e.target.value)} />
           <Button variant="outline" onClick={applyCoupon} disabled={applying}>
-            {applying ? <Loader2 className="h-4 w-4 animate-spin" /> : "Aplicar"}
+            {applying ? <Loader2 className="h-4 w-4 animate-spin" /> : t("panel.cuenta.apply")}
           </Button>
         </div>
-        {discount && <p className="mt-2 text-sm text-emerald-600">Cupón activo: {discount.code} ({discount.percent}% off)</p>}
+        {discount && <p className="mt-2 text-sm text-emerald-600">{t("panel.cuenta.couponActive", { code: discount.code, percent: discount.percent })}</p>}
       </div>
 
       {/* Facturación */}
       <div className="rounded-2xl border border-border bg-card p-5">
-        <h2 className="flex items-center gap-2 font-display text-base font-semibold"><FileText className="h-4 w-4" /> Datos de facturación</h2>
+        <h2 className="flex items-center gap-2 font-display text-base font-semibold"><FileText className="h-4 w-4" /> {t("panel.cuenta.billingTitle")}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {bf("legal_name", "Nombre / Razón social")}
-          {bf("tax_id", "RFC")}
-          {bf("company", "Empresa")}
-          {bf("email", "Correo de facturación")}
-          {bf("address", "Dirección")}
-          {bf("city", "Ciudad")}
-          {bf("country", "País")}
+          {bf("legal_name", t("panel.cuenta.legalName"))}
+          {bf("tax_id", t("panel.cuenta.taxId"))}
+          {bf("company", t("panel.cuenta.company"))}
+          {bf("email", t("panel.cuenta.billingEmail"))}
+          {bf("address", t("panel.cuenta.address"))}
+          {bf("city", t("panel.cuenta.city"))}
+          {bf("country", t("panel.cuenta.country"))}
         </div>
         <div className="mt-4 flex justify-end">
           <Button onClick={saveBilling} disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Guardar
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {t("panel.cuenta.save")}
           </Button>
         </div>
       </div>
 
       {/* Facturas / Historial de pagos */}
       <div className="rounded-2xl border border-border bg-card p-5">
-        <h2 className="flex items-center gap-2 font-display text-base font-semibold"><Receipt className="h-4 w-4" /> Facturas e historial de pagos</h2>
+        <h2 className="flex items-center gap-2 font-display text-base font-semibold"><Receipt className="h-4 w-4" /> {t("panel.cuenta.invoicesTitle")}</h2>
         {invoices.length === 0 ? (
-          <p className="mt-4 text-sm text-muted-foreground">Aún no tienes facturas ni pagos registrados.</p>
+          <p className="mt-4 text-sm text-muted-foreground">{t("panel.cuenta.noInvoices")}</p>
         ) : (
           <div className="mt-4 space-y-2">
             {invoices.map((inv) => (
@@ -253,13 +262,13 @@ function CuentaPage() {
                 <div>
                   <p className="text-sm font-medium">{inv.concept} · {inv.number}</p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(inv.issued_at).toLocaleDateString("es-MX")}
+                    {formatDate(inv.issued_at)}
                     {inv.method ? ` · ${inv.method}` : ""}{inv.period ? ` · ${inv.period}` : ""}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-semibold">${inv.amount.toFixed(2)} {inv.currency}</span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusStyle[inv.status]}`}>{inv.status}</span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusStyle[inv.status]}`}>{t(`panel.cuenta.status.${inv.status}`)}</span>
                 </div>
               </div>
             ))}
@@ -271,15 +280,15 @@ function CuentaPage() {
       <Dialog open={upgradeOpen} onOpenChange={setUpgradeOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Mejorar a Pro</DialogTitle>
+            <DialogTitle>{t("panel.cuenta.upgradeTitle")}</DialogTitle>
             <DialogDescription>
-              Desbloquea CV ilimitados con IA, simulador de entrevistas y todas las herramientas.
-              {discount ? ` Se aplicará tu cupón ${discount.code} (${discount.percent}% off).` : ""}
+              {t("panel.cuenta.upgradeDesc")}
+              {discount ? ` ${t("panel.cuenta.upgradeDescCoupon", { code: discount.code, percent: discount.percent })}` : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setUpgradeOpen(false)}>Cancelar</Button>
-            <Button onClick={() => changePlan("pro")}><Crown className="h-4 w-4" /> Confirmar Pro</Button>
+            <Button variant="outline" onClick={() => setUpgradeOpen(false)}>{t("panel.cuenta.cancel")}</Button>
+            <Button onClick={() => changePlan("pro")}><Crown className="h-4 w-4" /> {t("panel.cuenta.confirmPro")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -288,12 +297,12 @@ function CuentaPage() {
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cancelar plan Pro</DialogTitle>
-            <DialogDescription>Volverás al plan Free y perderás las funciones premium. ¿Deseas continuar?</DialogDescription>
+            <DialogTitle>{t("panel.cuenta.cancelTitle")}</DialogTitle>
+            <DialogDescription>{t("panel.cuenta.cancelDesc")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCancelOpen(false)}>Conservar Pro</Button>
-            <Button variant="destructive" onClick={() => changePlan("free")}>Sí, cancelar</Button>
+            <Button variant="outline" onClick={() => setCancelOpen(false)}>{t("panel.cuenta.keepPro")}</Button>
+            <Button variant="destructive" onClick={() => changePlan("free")}>{t("panel.cuenta.confirmCancel")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
