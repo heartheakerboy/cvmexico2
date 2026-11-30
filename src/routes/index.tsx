@@ -234,7 +234,7 @@ const posts = [
 
 function Index() {
   const { t } = useSettings();
-  const [proPrice, setProPrice] = useState(149);
+  const [proPrice, setProPrice] = useState(100);
 
   useEffect(() => {
     async function fetchPlans() {
@@ -244,10 +244,11 @@ function Index() {
           .select("*")
           .eq("active", true);
         if (data) {
-          const proPlan = data.find((p) => p.name.toLowerCase() === "pro");
-          if (proPlan) {
-            setProPrice(proPlan.price);
-          }
+          const proMonthly = data.find((p) =>
+            p.name.toLowerCase() === "pro" &&
+            ((p.interval ?? "").toLowerCase().includes("mensual") ||
+             (p.interval ?? "").toLowerCase().includes("month")));
+          if (proMonthly) setProPrice(proMonthly.price);
         }
       } catch (err) {
         console.error("Error fetching plans:", err);
