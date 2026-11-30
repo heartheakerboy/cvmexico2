@@ -705,7 +705,7 @@ function Index() {
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{t("home.pricing.title")}</h2>
           <p className="mt-3 text-muted-foreground">{t("home.pricing.subtitle")}</p>
         </Reveal>
-        <Stagger className="mt-12 grid gap-6 md:grid-cols-3">
+        <Stagger className="mt-12 grid gap-6 md:grid-cols-2">
           <motion.div variants={staggerItem} className="flex flex-col rounded-3xl border border-border bg-card p-8">
             <h3 className="text-lg font-bold">{t("home.pricing.free")}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{t("home.pricing.freeDesc")}</p>
@@ -730,17 +730,6 @@ function Index() {
               ))}
             </ul>
             <Link to="/auth" className="mt-8"><Button className="w-full">{t("home.pricing.ctaPro")}</Button></Link>
-          </motion.div>
-          <motion.div variants={staggerItem} className="flex flex-col rounded-3xl border border-border bg-card p-8">
-            <h3 className="text-lg font-bold">{t("home.pricing.ent")}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{t("home.pricing.entDesc")}</p>
-            <div className="mt-5 text-4xl font-bold">{t("home.pricing.custom")}</div>
-            <ul className="mt-6 flex-1 space-y-3 text-sm">
-              {["home.pricing.entF1", "home.pricing.entF2", "home.pricing.entF3"].map((f) => (
-                <li key={f} className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> {t(f)}</li>
-              ))}
-            </ul>
-            <Link to="/precios" className="mt-8"><Button variant="outline" className="w-full">{t("home.pricing.ctaEnt")}</Button></Link>
           </motion.div>
         </Stagger>
       </section>
