@@ -65,8 +65,8 @@ const emptyForm = {
   interview_tips: "",
   faqs: JSON.stringify([
     {
-      "q": "¿Cómo es el mercado laboral aquí?",
-      "a": "El mercado es dinámico con oportunidades en diversas industrias locales."
+      "q": "What is the job market like here?",
+      "a": "The market is dynamic, with opportunities across various local industries."
     }
   ], null, 2),
   seo_title: "",

@@ -34,7 +34,7 @@ export async function submitToIndexNow(
     return {
       success: false,
       status: 400,
-      message: "No se proporcionaron URLs para enviar a IndexNow.",
+      message: "No URLs provided to submit to IndexNow.",
       submittedCount: 0,
       timestamp: new Date().toISOString(),
     };
@@ -78,8 +78,8 @@ export async function submitToIndexNow(
         status,
         message:
           status === 200
-            ? `${normalizedUrls.length} URL(s) indexada(s) exitosamente en IndexNow.`
-            : `${normalizedUrls.length} URL(s) aceptada(s) por IndexNow (verificación pendiente).`,
+            ? `${normalizedUrls.length} URL(s) successfully indexed in IndexNow.`
+            : `${normalizedUrls.length} URL(s) accepted by IndexNow (verification pending).`,
         submittedCount: normalizedUrls.length,
         timestamp: new Date().toISOString(),
       };
@@ -96,7 +96,7 @@ export async function submitToIndexNow(
     return {
       success: false,
       status,
-      message: `Error al enviar a IndexNow: ${errorMessage}`,
+      message: `Error submitting to IndexNow: ${errorMessage}`,
       submittedCount: 0,
       timestamp: new Date().toISOString(),
     };
@@ -104,7 +104,7 @@ export async function submitToIndexNow(
     return {
       success: false,
       status: 500,
-      message: `Fallo de conexión con IndexNow: ${err?.message || "Error desconocido"}`,
+      message: `IndexNow connection failed: ${err?.message || "Unknown error"}`,
       submittedCount: 0,
       timestamp: new Date().toISOString(),
     };

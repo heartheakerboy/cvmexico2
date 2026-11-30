@@ -249,7 +249,7 @@ function SeoAdmin() {
 
   async function handleIndexNowSubmitSingle() {
     if (!customIndexNowUrl.trim()) {
-      return toast.error("Por favor ingresa una URL o ruta para indexar");
+      return toast.error("Please enter a URL or path to index");
     }
     setIndexNowSubmitting(true);
     const res = await submitToIndexNow([customIndexNowUrl.trim()]);
@@ -461,9 +461,9 @@ function SeoAdmin() {
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-2 text-primary">
                     <Zap className="h-5 w-5 text-amber-500" />
-                    <h3 className="font-display text-lg font-semibold">Protocolo IndexNow</h3>
+                    <h3 className="font-display text-lg font-semibold">IndexNow Protocol</h3>
                     <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-600">
-                      Activo &amp; Configurado
+                      Active &amp; Configured
                     </span>
                   </div>
                   <a
@@ -472,24 +472,24 @@ function SeoAdmin() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground underline decoration-dotted"
                   >
-                    Ver archivo de verificación <ExternalLink className="h-3 w-3" />
+                    View verification file <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Notifica instantáneamente a los motores de búsqueda compatibles (Bing, Yandex, Naver, Seznam, etc.) cada vez que se crea, actualiza o modifica una URL en CVAI sin esperar a que el robot rastreador la descubra.
+                  Instantly notifies compatible search engines (Bing, Yandex, Naver, Seznam, etc.) whenever a URL is created, updated or modified on CVAI, without waiting for the crawler to discover it.
                 </p>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
                   <div className="rounded-xl border border-border bg-muted/40 p-3">
-                    <span className="text-[11px] font-medium text-muted-foreground">Clave API</span>
+                    <span className="text-[11px] font-medium text-muted-foreground">API key</span>
                     <p className="font-mono text-xs font-semibold text-foreground truncate">{INDEXNOW_KEY}</p>
                   </div>
                   <div className="rounded-xl border border-border bg-muted/40 p-3">
-                    <span className="text-[11px] font-medium text-muted-foreground">Host Autorizado</span>
+                    <span className="text-[11px] font-medium text-muted-foreground">Authorized Host</span>
                     <p className="font-mono text-xs font-semibold text-foreground">{INDEXNOW_HOST}</p>
                   </div>
                   <div className="rounded-xl border border-border bg-muted/40 p-3">
-                    <span className="text-[11px] font-medium text-muted-foreground">Endpoint Global</span>
+                    <span className="text-[11px] font-medium text-muted-foreground">Global Endpoint</span>
                     <p className="font-mono text-xs font-semibold text-foreground truncate">api.indexnow.org/indexnow</p>
                   </div>
                 </div>
@@ -497,7 +497,7 @@ function SeoAdmin() {
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-1 items-center gap-2">
                     <Input
-                      placeholder="/ruta-a-indexar o https://..."
+                      placeholder="/path-to-index or https://..."
                       value={customIndexNowUrl}
                       onChange={(e) => setCustomIndexNowUrl(e.target.value)}
                       className="max-w-md"
@@ -508,7 +508,7 @@ function SeoAdmin() {
                       disabled={indexNowSubmitting}
                     >
                       {indexNowSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-4 w-4" />}
-                      Indexar URL
+                      Index URL
                     </Button>
                   </div>
                   <Button
@@ -517,7 +517,7 @@ function SeoAdmin() {
                     className="bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     {indexNowSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Zap className="mr-2 h-4 w-4" />}
-                    Indexar URLs del sitio ({indexed + 14})
+                    Index site URLs ({indexed + 14})
                   </Button>
                 </div>
               </div>
