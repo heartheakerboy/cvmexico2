@@ -82,8 +82,8 @@ export const Route = createFileRoute("/blog/$slug")({
       mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
       author: { "@type": "Organization", name: "Equipo Editorial de CVAI México", url: "https://www.cvai.com.mx" },
       publisher: { "@type": "Organization", name: "CVAI", logo: { "@type": "ImageObject", url: "https://www.cvai.com.mx/logo.png" } },
-      datePublished: "2026-09-14",
-      dateModified: "2026-09-14",
+      datePublished: isCarta ? "2026-07-15" : "2026-09-14",
+      dateModified: isCarta ? "2026-07-15" : "2026-09-14",
     };
 
     const faqSchema = {
@@ -1395,6 +1395,9 @@ function CurriculumAtsArticle({ copyLink, copied }: { copyLink: () => void; copi
               <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
                 Detecta de inmediato si tu documento tiene problemas de legibilidad, tipografía o palabras clave antes de enviarlo a las empresas en México.
               </p>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
+                ¿Ya tienes tu CV listo? Explora las <Link to="/empleos" className="text-primary underline font-medium">vacantes en México</Link> y consulta nuestros <Link to="/precios" className="text-primary underline font-medium">planes y precios</Link>.
+              </p>
               <div className="flex flex-wrap justify-center gap-3 pt-2">
                 <Link to="/ats-checker">
                   <Button className="gap-2 shadow-sm">
@@ -1425,6 +1428,12 @@ function CurriculumAtsArticle({ copyLink, copied }: { copyLink: () => void; copi
                 </Link>
                 <Link to="/plantillas" className="block text-muted-foreground hover:text-primary transition-colors p-2 rounded-lg hover:bg-muted/40">
                   📄 Plantillas de CV para México
+                </Link>
+                <Link to="/empleos" className="block text-muted-foreground hover:text-primary transition-colors p-2 rounded-lg hover:bg-muted/40">
+                  💼 Vacantes en México
+                </Link>
+                <Link to="/precios" className="block text-muted-foreground hover:text-primary transition-colors p-2 rounded-lg hover:bg-muted/40">
+                  💳 Planes y precios
                 </Link>
                 <Link to="/blog/$slug" params={{ slug: "10-ejemplos-de-curriculum-vitae-para-diferentes-trabajos" }} className="block text-muted-foreground hover:text-primary transition-colors p-2 rounded-lg hover:bg-muted/40">
                   🎯 10 Ejemplos de CV por Industria
@@ -1689,7 +1698,7 @@ function DiezEjemplosArticle({ copyLink, copied }: { copyLink: () => void; copie
               Guía de Ejemplos
             </Badge>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" /> 14 min de lectura
+              <Clock className="h-3.5 w-3.5" /> 10 min de lectura
             </span>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" /> Actualizado para 2026
@@ -1749,7 +1758,7 @@ function DiezEjemplosArticle({ copyLink, copied }: { copyLink: () => void; copie
             No existe un currículum vitae único que funcione para todas las vacantes. El currículum de un estudiante universitario debe enfatizar proyectos y disponibilidad, mientras que el de un contador público debe demostrar cédula y conocimiento de las leyes fiscales mexicanas.
           </p>
           <p>
-            A continuación, analizamos **10 ejemplos de currículum vitae** completamente distintos, basados en perfiles reales del mercado mexicano. Puedes tomar cualquiera de estos modelos como punto de partida para armar tu postulación.
+            A continuación, analizamos **10 ejemplos de currículum vitae** completamente distintos, basados en perfiles reales del mercado mexicano. Puedes tomar cualquiera de estos modelos como punto de partida para armar tu postulación y luego revisar las <Link to="/empleos" className="text-primary underline font-medium">vacantes en México</Link> para postularte.
           </p>
         </div>
 
@@ -1918,6 +1927,9 @@ function DiezEjemplosArticle({ copyLink, copied }: { copyLink: () => void; copie
           <p className="mx-auto max-w-lg text-sm text-muted-foreground">
             En <strong>CVAI</strong> contamos con plantillas prediseñadas para cada uno de estos 10 perfiles y un asistente con inteligencia artificial que redacta tus logros con métricas de impacto.
           </p>
+          <p className="mx-auto max-w-lg text-sm text-muted-foreground">
+            Cuando tu CV esté listo, revisa las <Link to="/empleos" className="text-primary underline font-medium">vacantes en México</Link> y consulta nuestros <Link to="/precios" className="text-primary underline font-medium">planes y precios</Link>.
+          </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link to="/plantillas">
               <Button variant="outline">Explorar todas las plantillas</Button>
@@ -1967,7 +1979,7 @@ function GuiaHacerCvArticle({ copyLink, copied }: { copyLink: () => void; copied
               Guía Completa
             </Badge>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" /> 8 min de lectura
+              <Clock className="h-3.5 w-3.5" /> 11 min de lectura
             </span>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" /> Actualizado para 2026
@@ -2278,6 +2290,9 @@ function GuiaHacerCvArticle({ copyLink, copied }: { copyLink: () => void; copied
               <p className="mx-auto max-w-lg text-sm text-muted-foreground">
                 En <strong>CVAI</strong> te ayudamos a redactar viñetas de logros con métricas, elegir plantillas optimizadas para filtros ATS y descargar tu CV en minutos.
               </p>
+              <p className="mx-auto max-w-lg text-sm text-muted-foreground">
+                ¿Ya tienes tu CV listo? Explora las <Link to="/empleos" className="text-primary underline font-medium">vacantes en México</Link> y consulta nuestros <Link to="/precios" className="text-primary underline font-medium">planes y precios</Link>.
+              </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Link to="/plantillas">
                   <Button variant="outline">Ver plantillas de CV</Button>
@@ -2306,6 +2321,12 @@ function GuiaHacerCvArticle({ copyLink, copied }: { copyLink: () => void; copied
                 </Link>
                 <Link to="/plantillas" className="block text-muted-foreground hover:text-primary">
                   → Plantillas de CV para México
+                </Link>
+                <Link to="/empleos" className="block text-muted-foreground hover:text-primary">
+                  → Vacantes en México
+                </Link>
+                <Link to="/precios" className="block text-muted-foreground hover:text-primary">
+                  → Planes y precios
                 </Link>
               </div>
             </div>
@@ -2454,7 +2475,7 @@ function CartaPresentacionArticle({ copyLink, copied }: { copyLink: () => void; 
                   Consejos Laborales • México
                 </Badge>
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Clock className="h-3 w-3" /> 10 min de lectura
+                  <Clock className="h-3 w-3" /> 6 min de lectura
                 </span>
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
                   <Calendar className="h-3 w-3" /> Actualizado 2026
@@ -2646,6 +2667,9 @@ function CartaPresentacionArticle({ copyLink, copied }: { copyLink: () => void; 
               <p className="mx-auto max-w-lg text-sm text-muted-foreground">
                 En <strong>CVAI</strong> te ayudamos a crear un currículum vitae compatible con sistemas ATS, adaptado al mercado mexicano y con plantillas profesionales en menos de 10 minutos.
               </p>
+              <p className="mx-auto max-w-lg text-sm text-muted-foreground">
+                ¿Ya tienes tu CV listo? Explora las <Link to="/empleos" className="text-primary underline font-medium">vacantes en México</Link> y consulta nuestros <Link to="/precios" className="text-primary underline font-medium">planes y precios</Link>.
+              </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Link to="/plantillas">
                   <Button variant="outline">Ver plantillas de CV</Button>
@@ -2692,6 +2716,12 @@ function CartaPresentacionArticle({ copyLink, copied }: { copyLink: () => void; 
                 </Link>
                 <Link to="/plantillas" className="block text-muted-foreground hover:text-primary">
                   → Plantillas de CV para México
+                </Link>
+                <Link to="/empleos" className="block text-muted-foreground hover:text-primary">
+                  → Vacantes en México
+                </Link>
+                <Link to="/precios" className="block text-muted-foreground hover:text-primary">
+                  → Planes y precios
                 </Link>
               </div>
             </div>
