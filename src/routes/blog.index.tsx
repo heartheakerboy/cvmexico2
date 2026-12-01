@@ -83,7 +83,7 @@ const DEFAULT_POSTS: BlogPostItem[] = [
     category: "Consejos",
     author: "Equipo Editorial CVAI",
     published_at: "2026-07-15T12:00:00.000Z",
-    read_time: "6 min de lectura",
+    read_time: "7 min de lectura",
   },
 ];
 

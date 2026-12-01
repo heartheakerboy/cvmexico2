@@ -22,7 +22,7 @@ export const Route = createFileRoute("/blog/$slug")({
     try {
       const { data } = await supabase
         .from("blog_posts")
-        .select("title, excerpt, seo_title, seo_description")
+        .select("title, excerpt, seo_title, seo_description, published_at")
         .eq("slug", params.slug)
         .eq("status", "publicado")
         .maybeSingle();
@@ -82,8 +82,8 @@ export const Route = createFileRoute("/blog/$slug")({
       mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
       author: { "@type": "Organization", name: "Equipo Editorial de CVAI México", url: "https://www.cvai.com.mx" },
       publisher: { "@type": "Organization", name: "CVAI", logo: { "@type": "ImageObject", url: "https://www.cvai.com.mx/logo.png" } },
-      datePublished: isCarta ? "2026-07-15" : "2026-09-14",
-      dateModified: isCarta ? "2026-07-15" : "2026-09-14",
+      datePublished: isCarta ? "2026-07-15" : dbPost?.published_at?.slice(0, 10) ?? "2026-09-14",
+      dateModified: isCarta ? "2026-07-15" : dbPost?.published_at?.slice(0, 10) ?? "2026-09-14",
     };
 
     const faqSchema = {
@@ -216,7 +216,7 @@ export const Route = createFileRoute("/blog/$slug")({
               name: "¿Cuántas hojas debe tener un currículum profesional?",
               acceptedAnswer: {
                 "@type": "Answer",
-                text: "La regla estándar en México es 1 sola cuartilla (página). Si cuentas con más de 8 o 10 años de experiencia relevante, puedes extenderte a 2 páginas como máximo.",
+                text: "La regla estándar en México es 1 sola cuartilla (página). Si cuentas con más de 10 años de experiencia relevante, puedes extenderte a 2 páginas como máximo.",
               },
             },
             {
@@ -225,6 +225,22 @@ export const Route = createFileRoute("/blog/$slug")({
               acceptedAnswer: {
                 "@type": "Answer",
                 text: "No. Por tu propia seguridad en México, nunca incluyas tu CURP, RFC, estado civil ni la dirección completa con calle y número. Solo indica tu ciudad y estado.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "¿Qué hago si no tengo experiencia?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Enfócate en lo que sí tienes: prácticas profesionales, servicio social, proyectos escolares, voluntariado y cursos con proyecto final. Crea una sección de “Proyectos” donde describas qué hiciste y qué resultado obtuviste, y destaca las habilidades transferibles que aplican al puesto, como organización, atención a personas o manejo de herramientas digitales.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "¿PDF o Word?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Envía tu CV en PDF con texto seleccionable en la mayoría de los casos: conserva el diseño y es el formato que mejor leen los filtros ATS. Usa Word (.docx) solo si la vacante lo pide explícitamente, y en ese caso evita también las tablas y las columnas.",
               },
             },
           ],
@@ -689,7 +705,7 @@ function NotFoundArticleView() {
             </Button>
           </Link>
           <Link to="/blog/$slug" params={{ slug: "10-ejemplos-de-curriculum-vitae-para-diferentes-trabajos" }}>
-            <Button variant="outline">Ver 10 ejemplos de CV</Button>
+            <Button variant="outline">Ver 12 ejemplos de CV</Button>
           </Link>
         </div>
       </main>
@@ -836,7 +852,7 @@ function DynamicArticleView({
                   params={{ slug: "10-ejemplos-de-curriculum-vitae-para-diferentes-trabajos" }}
                   className="block font-medium text-foreground hover:text-primary transition-colors"
                 >
-                  → 10 Ejemplos de CV profesionales
+                  → 12 Ejemplos de CV profesionales
                 </Link>
                 <Link
                   to="/blog/$slug"
@@ -876,7 +892,7 @@ function CurriculumAtsArticle({ copyLink, copied }: { copyLink: () => void; copi
     "¿Cada empleo especifica: Cargo exacto, Empresa, Ciudad/Estado y Fechas en formato 'Mes Año – Mes Año'?",
     "¿Incluiste las herramientas de software y requisitos clave mencionados en la vacante?",
     "¿Evitaste gráficos de barras de porcentaje, tablas anidadas y cuadros de texto flotantes?",
-    "¿El documento tiene una extensión de 1 página (máximo 2 para más de 8-10 años de experiencia)?",
+    "¿El documento tiene una extensión de 1 página (máximo 2 para más de 10 años de experiencia)?",
     "¿El archivo tiene un nombre profesional claro (ej. CV_Nombre_Apellido_Cargo.pdf)?",
   ];
 
@@ -1146,7 +1162,7 @@ function CurriculumAtsArticle({ copyLink, copied }: { copyLink: () => void; copi
                     <strong className="text-foreground">Consejo de oro:</strong> Combina siglas con nombres completos (ej. <em>"Project Management Professional (PMP)"</em> o <em>"Customer Relationship Management (CRM)"</em>). Así garantizas que el sistema te localice sin importar cuál variante utilice el reclutador.
                   </p>
                   <p className="text-destructive font-medium">
-                    ⚠️ Nunca hagas "keyword stuffing" (repetir palabras forzadas o poner texto blanco invisible). Los sistemas ATS modernos detectan estas manipulaciones y descartan la postulación automáticamente.
+                    ⚠️ Nunca hagas "keyword stuffing" (repetir palabras forzadas o poner texto blanco invisible). Los sistemas ATS modernos detectan estas manipulaciones y pueden penalizar la postulación.
                   </p>
                 </div>
               </div>
@@ -1159,6 +1175,13 @@ function CurriculumAtsArticle({ copyLink, copied }: { copyLink: () => void; copi
               </h2>
               <p className="text-muted-foreground leading-relaxed">
                 Muchas plantillas descargadas de herramientas de diseño visual descuidan la lectura algorítmica. Toma en cuenta estos factores:
+              </p>
+              <p className="text-muted-foreground leading-relaxed">
+                Un ejemplo típico son los diseños de varias columnas de Canva: en nuestra{" "}
+                <Link to="/blog/$slug" params={{ slug: "cvai-vs-canva-curriculum-mexico" }} className="text-primary underline font-medium">
+                  comparativa de CVAI vs Canva
+                </Link>{" "}
+                explicamos por qué fallan en los filtros ATS.
               </p>
 
               <div className="grid gap-4 sm:grid-cols-3 text-xs">
@@ -1436,7 +1459,7 @@ function CurriculumAtsArticle({ copyLink, copied }: { copyLink: () => void; copi
                   💳 Planes y precios
                 </Link>
                 <Link to="/blog/$slug" params={{ slug: "10-ejemplos-de-curriculum-vitae-para-diferentes-trabajos" }} className="block text-muted-foreground hover:text-primary transition-colors p-2 rounded-lg hover:bg-muted/40">
-                  🎯 10 Ejemplos de CV por Industria
+                  🎯 12 Ejemplos de CV por Industria
                 </Link>
                 <Link to="/blog/$slug" params={{ slug: "como-hacer-un-curriculum-vitae-mexico" }} className="block text-muted-foreground hover:text-primary transition-colors p-2 rounded-lg hover:bg-muted/40">
                   📘 Guía paso a paso para hacer un CV
@@ -2139,6 +2162,13 @@ function GuiaHacerCvArticle({ copyLink, copied }: { copyLink: () => void; copied
               <p>
                 Adapta las viñetas a cada vacante: si la oferta pide experiencia en atención a clientes, coloca primero los logros de servicio; si pide manejo de inventarios, destaca los de almacén. Un mismo puesto puede contarse de varias formas, y la versión correcta es la que responde a lo que esa empresa está buscando.
               </p>
+              <p>
+                ¿No tienes experiencia laboral todavía? No dejes la sección vacía: usa prácticas profesionales, servicio social o proyectos escolares con resultados concretos. En los{" "}
+                <Link to="/blog/$slug" params={{ slug: "10-ejemplos-de-curriculum-vitae-para-diferentes-trabajos" }} className="text-primary underline font-medium">
+                  ejemplos de currículum para persona sin experiencia
+                </Link>{" "}
+                verás cómo se redacta esa sección cuando no hay empleos previos que mostrar.
+              </p>
             </section>
 
             {/* 5. Formación y habilidades */}
@@ -2185,6 +2215,13 @@ function GuiaHacerCvArticle({ copyLink, copied }: { copyLink: () => void; copied
               </p>
               <p>
                 Evita la foto, las tablas, las columnas y los gráficos de barras de habilidades: además de distraer, muchos de esos elementos se desordenan al pasar por un filtro ATS y el reclutador termina leyendo un documento roto. Si la vacante pide foto de forma explícita, agrégala solo en ese caso.
+              </p>
+              <p>
+                Los diseños con varias columnas de herramientas visuales como Canva son los que más suelen fallar en este punto: en nuestra{" "}
+                <Link to="/blog/$slug" params={{ slug: "cvai-vs-canva-curriculum-mexico" }} className="text-primary underline font-medium">
+                  comparativa de CVAI vs Canva
+                </Link>{" "}
+                explicamos por qué esos diseños no pasan los filtros ATS.
               </p>
               <p className="font-semibold text-foreground">Los 5 errores más comunes:</p>
               <ol className="list-decimal space-y-2 pl-5 text-sm text-foreground/90">
@@ -2274,7 +2311,11 @@ function GuiaHacerCvArticle({ copyLink, copied }: { copyLink: () => void; copied
                     ¿PDF o Word?
                   </AccordionTrigger>
                   <AccordionContent className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                    Envía tu CV en PDF con texto seleccionable en la mayoría de los casos: conserva el diseño y es el formato que mejor leen los filtros ATS. Usa Word (.docx) solo si la vacante lo pide explícitamente, y en ese caso evita también las tablas y las columnas.
+                    Envía tu CV en PDF con texto seleccionable en la mayoría de los casos: conserva el diseño y es el formato que mejor leen los filtros ATS. Usa Word (.docx) solo si la vacante lo pide explícitamente, y en ese caso evita también las tablas y las columnas. Si dudas entre Word y una herramienta con revisión ATS, revisa nuestra{" "}
+                    <Link to="/blog/$slug" params={{ slug: "plantilla-word-vs-cvai-curriculum-ats" }} className="text-primary underline font-medium">
+                      comparativa de plantilla de Word vs CVAI
+                    </Link>
+                    .
                   </AccordionContent>
                 </AccordionItem>
               </Accordion>
@@ -2314,7 +2355,7 @@ function GuiaHacerCvArticle({ copyLink, copied }: { copyLink: () => void; copied
               </h3>
               <div className="space-y-2 text-xs">
                 <Link to="/blog/$slug" params={{ slug: "10-ejemplos-de-curriculum-vitae-para-diferentes-trabajos" }} className="block font-medium text-foreground hover:text-primary">
-                  → 10 Ejemplos de CV para diferentes trabajos
+                  → 12 Ejemplos de CV para diferentes trabajos
                 </Link>
                 <Link to="/ats-checker" className="block text-muted-foreground hover:text-primary">
                   → Verificador ATS Gratuito
@@ -2475,7 +2516,7 @@ function CartaPresentacionArticle({ copyLink, copied }: { copyLink: () => void; 
                   Consejos Laborales • México
                 </Badge>
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Clock className="h-3 w-3" /> 6 min de lectura
+                  <Clock className="h-3 w-3" /> 7 min de lectura
                 </span>
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
                   <Calendar className="h-3 w-3" /> Actualizado 2026
@@ -2565,6 +2606,33 @@ function CartaPresentacionArticle({ copyLink, copied }: { copyLink: () => void; 
                   </div>
                 ))}
               </div>
+            </section>
+
+            {/* Ejemplo de carta: antes y después */}
+            <section className="space-y-4">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground flex items-center gap-2">
+                <Sparkles className="h-6 w-6 text-primary" /> Ejemplo: la misma carta, antes y después
+              </h2>
+              <p className="text-muted-foreground leading-relaxed">
+                Una carta no necesita frases rebuscadas: necesita decir qué puesto buscas, qué logro te respalda y qué vas a aportar. Mira la diferencia con el mismo perfil:
+              </p>
+              <div className="space-y-3">
+                <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-xs">
+                  <span className="font-bold text-destructive uppercase tracking-wide">❌ Antes:</span>
+                  <p className="mt-2 text-muted-foreground leading-relaxed italic">
+                    “Me dirijo a ustedes para solicitar el puesto vacante. Soy una persona responsable, trabajadora y con ganas de aprender. Tengo experiencia en varias áreas y me adapto rápido a cualquier trabajo. Quedo a su disposición para una entrevista.”
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-xs">
+                  <span className="font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">✅ Después:</span>
+                  <p className="mt-2 text-foreground leading-relaxed">
+                    “Me postulo al puesto de Ejecutivo de Atención a Clientes. En mi puesto anterior atendí en promedio 60 llamadas al día y mantuve una satisfacción de clientes del 95% durante un año. Quiero aportar esa experiencia a su equipo y aprender sus procesos desde la primera semana. Quedo atento a una breve conversación para contarle cómo puedo ayudarle.”
+                  </p>
+                </div>
+              </div>
+              <p className="text-muted-foreground leading-relaxed">
+                La segunda versión funciona porque nombra el puesto, da una cifra concreta y termina con una acción clara. Usa la misma estructura para tu carta: puesto, logro con número y siguiente paso.
+              </p>
             </section>
 
             {/* Checklist */}
@@ -2702,7 +2770,7 @@ function CartaPresentacionArticle({ copyLink, copied }: { copyLink: () => void; 
                   params={{ slug: "10-ejemplos-de-curriculum-vitae-para-diferentes-trabajos" }}
                   className="block font-medium text-foreground hover:text-primary"
                 >
-                  → 10 Ejemplos de CV Profesionales
+                  → 12 Ejemplos de CV Profesionales
                 </Link>
                 <Link
                   to="/blog/$slug"
