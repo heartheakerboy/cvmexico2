@@ -322,10 +322,36 @@ export const resendVerificationEmail = createServerFn({ method: "POST" })
           },
           fallbackSubject: "Confirma tu correo electrónico en CVAI",
           fallbackHtml: `
-          <h2>Hola ${userName},</h2>
-          <p>Gracias por crear tu cuenta en CVAI. Para activarla, confirma tu correo electrónico haciendo clic en el siguiente enlace:</p>
-          <p><a href="${confirmationLink}">Confirmar mi correo electrónico</a></p>
-          <p>Este enlace expirará en 24 horas. Si no creaste esta cuenta, puedes ignorar este mensaje.</p>
+<div style="background-color: #eef2f7; padding: 32px 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+    <div style="height: 4px; background-color: #2563eb;"></div>
+    <div style="text-align: center; padding: 28px 32px 8px 32px;">
+      <div style="font-size: 30px; font-weight: 800; letter-spacing: -0.5px; color: #0f172a;">CV<span style="color: #2563eb;">AI</span></div>
+      <p style="color: #64748b; font-size: 11px; margin: 4px 0 0 0; text-transform: uppercase; letter-spacing: 2px; font-weight: 600;">Curriculum Vitae AI</p>
+    </div>
+    <div style="padding: 24px 32px 8px 32px;">
+      <h1 style="color: #0f172a; margin: 0 0 16px 0; font-size: 24px; font-weight: 800; text-align: center;">¡Bienvenido a CVAI!</h1>
+      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0;">Hola ${userName},</p>
+      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0;">Gracias por crear tu cuenta en CVAI. Para activarla y empezar a crear tu currículum profesional con inteligencia artificial, confirma tu correo electrónico haciendo clic en el botón de abajo:</p>
+      <div style="text-align: center; margin: 28px 0;">
+        <a href="${confirmationLink}" style="display: inline-block; background-color: #2563eb; color: #ffffff; font-size: 16px; font-weight: 700; text-decoration: none; padding: 14px 32px; border-radius: 8px;">Confirmar mi correo electrónico</a>
+      </div>
+      <p style="color: #64748b; font-size: 13px; line-height: 1.6; margin: 0 0 8px 0;">Si el botón no funciona, copia y pega este enlace en tu navegador:</p>
+      <p style="color: #2563eb; font-size: 13px; line-height: 1.6; margin: 0 0 16px 0; word-break: break-all;"><a href="${confirmationLink}" style="color: #2563eb; text-decoration: underline; word-break: break-all;">${confirmationLink}</a></p>
+      <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px 16px; margin: 0 0 16px 0;">
+        <p style="color: #1e40af; font-size: 13px; line-height: 1.5; margin: 0;">Este enlace expirará en 24 horas. Si no lo usas a tiempo, puedes solicitar uno nuevo desde la página de inicio de sesión.</p>
+      </div>
+      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0;">Con CVAI podrás crear tu currículum en minutos con IA, elegir entre más de 100 plantillas optimizadas para ATS y descargarlo en PDF.</p>
+      <p style="color: #64748b; font-size: 13px; line-height: 1.6; margin: 0;">Si no creaste esta cuenta, puedes ignorar este mensaje de forma segura.</p>
+    </div>
+    <div style="background-color: #f8fafc; padding: 20px 32px; border-top: 1px solid #f1f5f9; text-align: center;">
+      <p style="color: #64748b; font-size: 12px; line-height: 1.6; margin: 0;">CVAI — Crea un currículum profesional con IA, optimizado para ATS.</p>
+      <p style="margin: 6px 0 0 0;"><a href="https://www.cvai.com.mx" style="color: #2563eb; font-size: 12px; font-weight: 600; text-decoration: none;">www.cvai.com.mx</a></p>
+      <p style="color: #94a3b8; font-size: 11px; margin: 8px 0 0 0;">© 2026 CVAI. Todos los derechos reservados.</p>
+    </div>
+  </div>
+</div>
+
         `,
         });
       } catch (smtpErr: any) {
