@@ -12,7 +12,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { analyzePublicAts, sendAtsReportEmail, type PublicAtsResponse } from "@/lib/ats.functions";
-import { extractTextFromPdf } from "@/lib/pdf-parser";
+import { extractTextFromPdf, type PdfOcrProgress } from "@/lib/pdf-parser";
 import { extractTextFromDocx } from "@/lib/docx-parser";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -37,7 +37,7 @@ export const ATS_FAQS = [
   },
   {
     q: "¿Es mejor enviar el currículum en formato PDF o en Word (.docx) para un ATS?",
-    a: "Ambos formatos son aceptados por los sistemas ATS modernos en 2026. No obstante, el PDF generado con capas de texto vectorial (como los que descarga CVAI) es el estándar de oro de la industria porque mantiene intacto el diseño y la tipografía en cualquier dispositivo. La clave indispensable es que el PDF contenga texto seleccionable y no sea una imagen plana o captura escaneada.",
+    a: "Ambos formatos son aceptados por los sistemas ATS modernos en 2026. El estándar de oro es el PDF con capa de texto seleccionable (texto vectorial), porque mantiene intacto el diseño y la tipografía en cualquier dispositivo. Ojo: los PDF que son solo una imagen —como los que descarga CVAI, que se generan como imagen— no tienen texto seleccionable, y los sistemas ATS tradicionales no pueden leerlos. El verificador de CVAI sí los lee mediante reconocimiento de texto (OCR), pero para postularte ante un reclutador siempre es mejor subir la versión con texto seleccionable cuando la tengas.",
   },
   {
     q: "¿Por qué un currículum hecho en Canva o Photoshop suele reprobar en el ATS?",
@@ -170,6 +170,7 @@ function PublicAtsCheckerPage() {
   const [jobDescription, setJobDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [extractingFile, setExtractingFile] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState<PdfOcrProgress | null>(null);
   const [fileMeta, setFileMeta] = useState<{
     fileName: string;
     format: "PDF" | "DOCX" | "TXT";
@@ -206,7 +207,7 @@ function PublicAtsCheckerPage() {
     setExtractingFile(true);
     try {
       if (isPdf) {
-        const extracted = await extractTextFromPdf(file);
+        const extracted = await extractTextFromPdf(file, (p) => setOcrProgress(p));
         setResumeText(extracted.text);
         setFileMeta({
           fileName: file.name,
@@ -215,7 +216,11 @@ function PublicAtsCheckerPage() {
           numPages: extracted.numPages,
           wordCount: extracted.wordCount,
         });
-        toast.success(`¡PDF extraído con éxito! (${extracted.numPages} ${extracted.numPages === 1 ? "página" : "páginas"}, ${extracted.wordCount} palabras)`);
+        toast.success(
+          extracted.ocrUsed
+            ? `¡PDF leído como imagen con reconocimiento de texto! (${extracted.numPages} ${extracted.numPages === 1 ? "página" : "páginas"}, ${extracted.wordCount} palabras)`
+            : `¡PDF extraído con éxito! (${extracted.numPages} ${extracted.numPages === 1 ? "página" : "páginas"}, ${extracted.wordCount} palabras)`,
+        );
       } else if (isDocx) {
         const extracted = await extractTextFromDocx(file);
         setResumeText(extracted.text);
@@ -245,6 +250,7 @@ function PublicAtsCheckerPage() {
       toast.error(msg);
     } finally {
       setExtractingFile(false);
+      setOcrProgress(null);
     }
   }
 
@@ -536,10 +542,14 @@ function PublicAtsCheckerPage() {
                 <div className="flex flex-col items-center justify-center rounded-2xl border border-primary/30 bg-primary/5 p-12 text-center space-y-3">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                   <h4 className="font-display text-sm font-bold text-foreground">
-                    Extrayendo contenido de tu documento...
+                    {ocrProgress
+                      ? "Leyendo tu PDF como imagen…"
+                      : "Extrayendo contenido de tu documento..."}
                   </h4>
                   <p className="text-xs text-muted-foreground max-w-xs">
-                    Leyendo capas de texto, encabezados y coordenadas tipográficas de forma segura.
+                    {ocrProgress
+                      ? `${ocrProgress.message}${ocrProgress.page > 0 ? ` Página ${ocrProgress.page} de ${ocrProgress.totalPages}` : ""} · ${Math.round(ocrProgress.progress * 100)}%`
+                      : "Leyendo capas de texto, encabezados y coordenadas tipográficas de forma segura."}
                   </p>
                 </div>
               ) : (
