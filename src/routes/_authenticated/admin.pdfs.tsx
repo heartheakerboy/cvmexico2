@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/admin/pdfs")({
 
 const num = (n: number) => n.toLocaleString("en-US");
 const dt = (s: string | null) =>
-  s ? new Date(s).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" }) : "—";
+  s ? new Date(s).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" }) : "—";
 
 function Kpi({ icon: Icon, label, value, sub }: {
   icon: React.ComponentType<{ className?: string }>;
@@ -74,7 +74,7 @@ function PdfsPage() {
     const rows = [...(data?.perUser ?? [])];
     if (sort === "count") rows.sort((a, b) => b.count - a.count);
     if (sort === "recent") rows.sort((a, b) => b.lastGenerated.localeCompare(a.lastGenerated));
-    if (sort === "name") rows.sort((a, b) => a.name.localeCompare(b.name, "es-MX"));
+    if (sort === "name") rows.sort((a, b) => a.name.localeCompare(b.name, "en-US"));
     return rows;
   }, [data, sort]);
 
@@ -92,8 +92,8 @@ function PdfsPage() {
           <FileText className="h-5 w-5" />
         </span>
         <div>
-          <h1 className="font-display text-2xl font-bold">PDFs generados</h1>
-          <p className="text-sm text-muted-foreground">Quién generó cada PDF y cuántos lleva cada usuario.</p>
+          <h1 className="font-display text-2xl font-bold">Generated PDFs</h1>
+          <p className="text-sm text-muted-foreground">Who generated each PDF and how many each user has generated.</p>
         </div>
       </header>
 
@@ -103,73 +103,73 @@ function PdfsPage() {
         </div>
       ) : error || !data ? (
         <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-          No se pudieron cargar los datos.
+          Could not load the data.
         </div>
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Kpi icon={FileText} label="Total de PDFs" value={num(data.totals.total)} sub="En el periodo seleccionado" />
-            <Kpi icon={Users} label="Usuarios que generaron" value={num(data.totals.users)} sub="Con al menos un PDF" />
-            <Kpi icon={CalendarDays} label="Generados hoy" value={num(data.totals.today)} sub="En el periodo seleccionado" />
+            <Kpi icon={FileText} label="Total PDFs" value={num(data.totals.total)} sub="In the selected period" />
+            <Kpi icon={Users} label="Users who generated" value={num(data.totals.users)} sub="With at least one PDF" />
+            <Kpi icon={CalendarDays} label="Generated today" value={num(data.totals.today)} sub="In the selected period" />
           </div>
 
           <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-4">
             <div className="min-w-[220px] flex-1 space-y-1.5">
-              <Label className="text-xs">Buscar usuario, correo, CV o plantilla</Label>
+              <Label className="text-xs">Search user, email, CV or template</Label>
               <div className="relative">
                 <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Ej. maria@correo.com"
+                  placeholder="E.g. maria@email.com"
                   className="pl-8"
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Desde</Label>
+              <Label className="text-xs">From</Label>
               <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Hasta</Label>
+              <Label className="text-xs">To</Label>
               <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Ordenar por</Label>
+              <Label className="text-xs">Sort by</Label>
               <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
                 <SelectTrigger className="w-[180px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="count">Más PDFs</SelectItem>
-                  <SelectItem value="recent">Más recientes</SelectItem>
-                  <SelectItem value="name">Nombre (A–Z)</SelectItem>
+                  <SelectItem value="count">Most PDFs</SelectItem>
+                  <SelectItem value="recent">Most recent</SelectItem>
+                  <SelectItem value="name">Name (A–Z)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             {hasFilters && (
               <Button variant="outline" onClick={clearFilters}>
-                <X className="h-4 w-4" /> Limpiar
+                <X className="h-4 w-4" /> Clear
               </Button>
             )}
           </div>
 
           <div className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="mb-4 font-display text-base font-semibold">PDFs por usuario</h2>
+            <h2 className="mb-4 font-display text-base font-semibold">PDFs per user</h2>
             {perUser.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">
                 {data.totals.total === 0
-                  ? "Aún no se ha generado ningún PDF."
-                  : "Sin resultados para estos filtros."}
+                  ? "No PDF has been generated yet."
+                  : "No results for these filters."}
               </p>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Usuario</TableHead>
+                    <TableHead>User</TableHead>
                     <TableHead>Plan</TableHead>
                     <TableHead className="text-right">PDFs</TableHead>
-                    <TableHead>Último PDF</TableHead>
+                    <TableHead>Last PDF</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -194,17 +194,17 @@ function PdfsPage() {
           </div>
 
           <div className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="mb-4 font-display text-base font-semibold">Generaciones recientes</h2>
+            <h2 className="mb-4 font-display text-base font-semibold">Recent generations</h2>
             {data.recent.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">No hay generaciones en este periodo.</p>
+              <p className="py-8 text-center text-sm text-muted-foreground">No generations in this period.</p>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Fecha</TableHead>
-                    <TableHead>Usuario</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>User</TableHead>
                     <TableHead>CV</TableHead>
-                    <TableHead>Plantilla</TableHead>
+                    <TableHead>Template</TableHead>
                     <TableHead>Plan</TableHead>
                   </TableRow>
                 </TableHeader>
