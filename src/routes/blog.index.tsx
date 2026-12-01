@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Calendar, Clock, Search, Sparkles, ArrowRight, BookOpen, Filter,
   FileText, CheckCircle2,
@@ -27,6 +27,13 @@ export const Route = createFileRoute("/blog/")({
     ],
     links: [{ rel: "canonical", href: "https://www.cvai.com.mx/blog" }],
   }),
+  // The listing used to fetch DB posts client-side in a useEffect, so the
+  // first paint (and no-JS / crawlers) only ever showed the 4 hardcoded
+  // guides. The same Supabase query now runs in the route loader, so the
+  // server-rendered HTML already contains every published post.
+  loader: async () => {
+    return { posts: await loadBlogPosts() };
+  },
   component: BlogPage,
 });
 
@@ -96,28 +103,81 @@ function formatDate(d: string | null) {
   });
 }
 
+// Reading time, mirroring parseArticleBlocks in blog.$slug.tsx: only
+// paragraph and list words count (headings, quotes and images are skipped),
+// ~200 words per minute. The listing and the article page must agree, so
+// both use this same counting rule.
+function computeReadingMinutes(content: string | null | undefined): number {
+  if (!content) return 8;
+  const paras = content
+    .replace(/\r\n/g, "\n")
+    .split(/\n\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  let wordCount = 0;
+  for (const p of paras) {
+    if (
+      p.startsWith("# ") ||
+      p.startsWith("## ") ||
+      p.startsWith("### ") ||
+      p.startsWith("> ") ||
+      p.startsWith("![")
+    ) {
+      continue;
+    }
+    const lines = p.split("\n").map((l) => l.trim());
+    if (lines.some((l) => /^[-*]\s+/.test(l))) {
+      const items = lines
+        .filter((l) => /^[-*]\s+/.test(l))
+        .map((l) => l.replace(/^[-*]\s+/, "").trim());
+      wordCount += items.join(" ").split(/\s+/).length;
+      continue;
+    }
+    if (lines.some((l) => /^\d+\.\s+/.test(l))) {
+      const items = lines
+        .filter((l) => /^\d+\.\s+/.test(l))
+        .map((l) => l.replace(/^\d+\.\s+/, "").trim());
+      wordCount += items.join(" ").split(/\s+/).length;
+      continue;
+    }
+    wordCount += p.split(/\s+/).length;
+  }
+  return Math.max(1, Math.round(wordCount / 200));
+}
+
+// Same query the old client-side useEffect ran, now server-side: every
+// published DB post first (newest first), then any hardcoded guide that is
+// not in the DB yet. DEFAULT_POSTS is only the fallback when the query fails.
+async function loadBlogPosts(): Promise<BlogPostItem[]> {
+  try {
+    const { data, error } = await supabase
+      .from("blog_posts")
+      .select("id, title, slug, excerpt, content, category, author, published_at")
+      .eq("status", "publicado")
+      .order("published_at", { ascending: false });
+    if (error || !data || data.length === 0) return DEFAULT_POSTS;
+    const slugsInDb = new Set(data.map((p) => p.slug));
+    const missingDefaults = DEFAULT_POSTS.filter((p) => !slugsInDb.has(p.slug));
+    const dbPosts: BlogPostItem[] = data.map((p) => ({
+      id: p.id,
+      title: p.title,
+      slug: p.slug,
+      excerpt: p.excerpt,
+      category: p.category,
+      author: p.author,
+      published_at: p.published_at,
+      read_time: `${computeReadingMinutes(p.content)} min de lectura`,
+    }));
+    return [...dbPosts, ...missingDefaults];
+  } catch {
+    return DEFAULT_POSTS;
+  }
+}
+
 function BlogPage() {
-  const [posts, setPosts] = useState<BlogPostItem[]>(DEFAULT_POSTS);
+  const { posts } = Route.useLoaderData();
   const [search, setSearch] = useState("");
   const [selectedCat, setSelectedCat] = useState("Todos");
-
-  useEffect(() => {
-    supabase
-      .from("blog_posts")
-      .select("id, title, slug, excerpt, category, author, published_at")
-      .eq("status", "publicado")
-      .order("published_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (!error && data && data.length > 0) {
-          const slugsInDb = new Set(data.map((p) => p.slug));
-          const missingDefaults = DEFAULT_POSTS.filter((p) => !slugsInDb.has(p.slug));
-          setPosts([...(data as BlogPostItem[]), ...missingDefaults]);
-        }
-      })
-      .catch(() => {
-        // Fallback already in place
-      });
-  }, []);
 
   const categories = useMemo(() => {
     const set = new Set<string>(["Todos"]);
