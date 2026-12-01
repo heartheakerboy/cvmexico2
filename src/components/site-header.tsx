@@ -12,6 +12,7 @@ const navLinks = [
   { to: "/ejemplos", labelKey: "site.nav.examples" },
   { to: "/precios", labelKey: "site.nav.pricing" },
   { to: "/blog", labelKey: "site.nav.guides" },
+  { to: "/empleos", labelKey: "site.nav.jobs" },
 ] as const;
 
 export function SiteHeader() {
