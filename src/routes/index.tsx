@@ -49,6 +49,7 @@ import { Reveal, Stagger, staggerItem } from "@/components/landing/reveal";
 import { LiveDemo } from "@/components/landing/live-demo";
 import { ResumeThumb } from "@/components/resume/resume-thumb";
 import { TEMPLATES } from "@/lib/resume/registry";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -126,6 +127,30 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
+  // Latest published blog posts for the Blog preview section. The section
+  // used to be 3 hardcoded guides, so the Comparativas posts (and Carta)
+  // could never appear here. The loader fetches the 6 newest published
+  // posts server-side, so they are in the first paint too; when the query
+  // fails the component falls back to the 3 hardcoded guides.
+  loader: async () => {
+    try {
+      const { data, error } = await supabase
+        .from("blog_posts")
+        .select("title, slug, category, published_at")
+        .eq("status", "publicado")
+        .order("published_at", { ascending: false });
+      if (error || !data || data.length === 0) return { posts: null as HomePost[] | null };
+      return {
+        posts: data.slice(0, 6).map((p) => ({
+          cat: p.category,
+          title: p.title,
+          href: `/blog/${p.slug}`,
+        })) as HomePost[],
+      };
+    } catch {
+      return { posts: null as HomePost[] | null };
+    }
+  },
   component: Index,
 });
 
@@ -225,7 +250,17 @@ const benefits = [
   { icon: ShieldCheck, q: "home.t3.quote", n: "home.t3.name", r: "home.t3.role" },
 ];
 
-const posts = [
+// Blog preview card: either i18n keys (c/t, the hardcoded fallback guides)
+// or literal text (cat/title, posts coming from the route loader).
+type HomePost = {
+  href: string;
+  c?: string;
+  t?: string;
+  cat?: string;
+  title?: string;
+};
+
+const FALLBACK_POSTS: HomePost[] = [
   { c: "home.b1.cat", t: "home.b1.title", href: "/blog/que-es-un-curriculum-ats-como-hacer-cv-compatible" },
   { c: "home.b2.cat", t: "home.b2.title", href: "/blog/como-hacer-un-curriculum-vitae-mexico" },
   { c: "home.b3.cat", t: "home.b3.title", href: "/blog/10-ejemplos-de-curriculum-vitae-para-diferentes-trabajos" },
@@ -233,6 +268,8 @@ const posts = [
 
 function Index() {
   const { t } = useSettings();
+  const { posts: latestPosts } = Route.useLoaderData();
+  const posts: HomePost[] = latestPosts ?? FALLBACK_POSTS;
   // Canonical Pro price: $99 MXN monthly. Code is the source of truth for the
   // displayed price — the old effect that overwrote it from the Supabase
   // `plans` table was removed because that row was stale at $100. Do not
@@ -726,12 +763,12 @@ function Index() {
           </Reveal>
           <Stagger className="mt-12 grid gap-6 md:grid-cols-3">
             {posts.map((p) => (
-              <motion.div key={p.t} variants={staggerItem}>
+              <motion.div key={p.href} variants={staggerItem}>
                 <Link to={p.href} className="group block overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-md">
                   <div className="aspect-[16/9] bg-gradient-to-br from-primary/15 to-accent/15" />
                   <div className="p-5">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-primary">{t(p.c)}</span>
-                    <h3 className="mt-2 font-semibold leading-snug group-hover:text-primary">{t(p.t)}</h3>
+                    <span className="text-xs font-semibold uppercase tracking-wide text-primary">{p.cat ?? (p.c ? t(p.c) : "")}</span>
+                    <h3 className="mt-2 font-semibold leading-snug group-hover:text-primary">{p.title ?? (p.t ? t(p.t) : "")}</h3>
                     <span className="mt-3 inline-flex items-center gap-1 text-sm text-muted-foreground">
                       {t("home.blog.readMore")} <ArrowRight className="h-3.5 w-3.5" />
                     </span>
