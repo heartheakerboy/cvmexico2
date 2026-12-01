@@ -118,6 +118,9 @@ function EditorPage() {
           experience: (importedDoc.experience || cv.experience || []) as ResumeDoc["experience"],
           education: (importedDoc.education || cv.education || []) as ResumeDoc["education"],
           skills: (importedDoc.skills || cv.skills || []) as string[],
+          projects: (importedDoc.projects || cv.projects || []) as ResumeDoc["projects"],
+          languages: (importedDoc.languages || cv.languages || []) as ResumeDoc["languages"],
+          certifications: (importedDoc.certifications || cv.certifications || []) as ResumeDoc["certifications"],
         });
         toast.success(t("editor.imported"));
       } else if (isEmpty && (paramTemplate || paramCity)) {
