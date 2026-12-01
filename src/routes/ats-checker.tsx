@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { analyzePublicAts, sendAtsReportEmail, type PublicAtsResponse } from "@/lib/ats.functions";
+import { parseResumeText } from "@/lib/resume/cv-text-parser";
 import { extractTextFromPdf, type PdfOcrProgress } from "@/lib/pdf-parser";
 import { extractTextFromDocx } from "@/lib/docx-parser";
 import { SiteHeader } from "@/components/site-header";
@@ -310,39 +311,35 @@ function PublicAtsCheckerPage() {
     setOptimizing(true);
 
     try {
-      const lines = resumeText.split("\n").map((l) => l.trim()).filter(Boolean);
-      const emailMatch = resumeText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-      const phoneMatch = resumeText.match(/(?:\+?52\s?)?(?:\(?\d{2,3}\)?[\s.-]?)?\d{3,4}[\s.-]?\d{4}/);
-      const locationMatch = resumeText.match(/(?:ciudad de méxico|cdmx|estado de méxico|edomex|monterrey|guadalajara|puebla|querétaro|mérida|tijuana|león|toluca|méxico)/i);
-
-      const firstLine = lines[0] || "Mi Nombre";
-      const name = firstLine.length < 50 && !firstLine.includes("@") ? firstLine : "Candidato Profesional";
+      // Parse the REAL content of the uploaded CV (jobs, degrees, skills,
+      // languages, certifications, projects). Anything the parser cannot
+      // recover is left empty — never filled with a placeholder employer,
+      // degree or company.
+      const parsed = parseResumeText(resumeText);
+      const seenSkills = new Set<string>();
+      const mergedSkills: string[] = [];
+      for (const s of [...parsed.skills, ...(result?.matchedKeywords ?? [])]) {
+        const t = s.trim();
+        if (t && !seenSkills.has(t.toLowerCase())) {
+          seenSkills.add(t.toLowerCase());
+          mergedSkills.push(t);
+        }
+      }
 
       const importedData = {
-        full_name: name,
-        headline: result?.targetRole || "Especialista Profesional",
-        email: emailMatch ? emailMatch[0] : "",
-        phone: phoneMatch ? phoneMatch[0] : "",
-        location: locationMatch ? locationMatch[0] : "Ciudad de México, México",
-        summary: result?.summary || (lines.slice(1, 4).join(" ") || ""),
-        skills: result?.matchedKeywords && result.matchedKeywords.length > 0 ? result.matchedKeywords : ["Liderazgo", "Gestión", "Resolución de Problemas"],
-        experience: [
-          {
-            role: "Especialista / Coordinador",
-            company: "Empresa Líder",
-            period: "2021 – Presente",
-            description: result?.actionVerbsDetected && result.actionVerbsDetected.length > 0
-              ? `${result.actionVerbsDetected[0]} proyectos logrando ${result.metricsDetected[0] || "resultados cuantificables"}.`
-              : "Responsable de coordinar actividades clave y optimizar procesos organizacionales.",
-          }
-        ],
-        education: [
-          {
-            degree: "Licenciatura / Grado Universitario",
-            school: "Universidad en México",
-            period: "2016 – 2020",
-          }
-        ]
+        full_name: parsed.fullName,
+        headline: parsed.headline || result?.targetRole || "",
+        email: parsed.email,
+        phone: parsed.phone,
+        location: parsed.location,
+        website: parsed.website,
+        summary: result?.summary || parsed.summary,
+        skills: mergedSkills,
+        experience: parsed.experience,
+        education: parsed.education,
+        projects: parsed.projects,
+        languages: parsed.languages,
+        certifications: parsed.certifications,
       };
 
       localStorage.setItem("cvai_imported_resume", JSON.stringify(importedData));
