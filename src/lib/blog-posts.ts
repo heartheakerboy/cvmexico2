@@ -61,7 +61,7 @@ export const VERIFIED_BLOG_POSTS: readonly VerifiedBlogPost[] = [
     url: "/blog/errores-carta-presentacion",
     excerpt: "Aprende a redactar una carta de presentación que complemente tu CV y capte la atención de los reclutadores desde el primer párrafo.",
     category: "Consejos",
-    readTime: "6 min de lectura",
+    readTime: "7 min de lectura",
     publishedAt: "2026-07-15T12:00:00.000Z",
     featured: false,
   },
