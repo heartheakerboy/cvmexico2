@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { useSettings } from "@/lib/settings";
 
 export const Route = createFileRoute("/_authenticated/panel/preferencias-email")({
   component: UserEmailPreferencesPage,
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/_authenticated/panel/preferencias-email")
 
 function UserEmailPreferencesPage() {
   const { user } = useAuth();
+  const { t } = useSettings();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -46,9 +48,9 @@ function UserEmailPreferencesPage() {
     setSaving(true);
     try {
       // If user turned off marketing, mark them
-      toast.success("Tus preferencias de correo han sido actualizadas.");
+      toast.success(t("panel.emailPrefs.saved"));
     } catch (err: any) {
-      toast.error("Error al guardar preferencias");
+      toast.error(t("panel.emailPrefs.saveError"));
     } finally {
       setSaving(false);
     }
@@ -62,10 +64,10 @@ function UserEmailPreferencesPage() {
         </div>
         <div>
           <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Preferencias de Comunicación por Correo
+            {t("panel.emailPrefs.title")}
           </h1>
           <p className="text-xs text-muted-foreground">
-            Elige qué tipos de comunicaciones deseas recibir de CVAI en tu correo.
+            {t("panel.emailPrefs.subtitle")}
           </p>
         </div>
       </div>
@@ -77,10 +79,10 @@ function UserEmailPreferencesPage() {
               <Sparkles className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
               <div>
                 <Label className="text-sm font-semibold text-foreground">
-                  Actualizaciones de Producto e IA
+                  {t("panel.emailPrefs.productUpdates")}
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Novedades sobre nuevas plantillas, mejoras en el motor de IA y nuevas herramientas del creador.
+                  {t("panel.emailPrefs.productUpdatesDesc")}
                 </p>
               </div>
             </div>
@@ -95,10 +97,10 @@ function UserEmailPreferencesPage() {
               <Briefcase className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
               <div>
                 <Label className="text-sm font-semibold text-foreground">
-                  Consejos Profesionales y Filtros ATS
+                  {t("panel.emailPrefs.careerTips")}
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Estrategias recomendadas para superar los filtros ATS en México y destacar en entrevistas laborales.
+                  {t("panel.emailPrefs.careerTipsDesc")}
                 </p>
               </div>
             </div>
@@ -113,10 +115,10 @@ function UserEmailPreferencesPage() {
               <Tag className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
               <div>
                 <Label className="text-sm font-semibold text-foreground">
-                  Ofertas Especiales y Descuentos
+                  {t("panel.emailPrefs.specialOffers")}
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Promociones por tiempo limitado y cupones de descuento exclusivos para tu plan.
+                  {t("panel.emailPrefs.specialOffersDesc")}
                 </p>
               </div>
             </div>
@@ -131,10 +133,10 @@ function UserEmailPreferencesPage() {
               <Newspaper className="h-5 w-5 text-purple-500 shrink-0 mt-0.5" />
               <div>
                 <Label className="text-sm font-semibold text-foreground">
-                  Boletín Mensual (Newsletter)
+                  {t("panel.emailPrefs.newsletter")}
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Resumen mensual con las tendencias del mercado laboral en México y vacantes destacadas.
+                  {t("panel.emailPrefs.newsletterDesc")}
                 </p>
               </div>
             </div>
@@ -149,10 +151,10 @@ function UserEmailPreferencesPage() {
               <Bell className="h-5 w-5 text-rose-500 shrink-0 mt-0.5" />
               <div>
                 <Label className="text-sm font-semibold text-foreground">
-                  Correos de Marketing Generales
+                  {t("panel.emailPrefs.marketing")}
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Comunicaciones y anuncios generales sobre el ecosistema de CVAI.
+                  {t("panel.emailPrefs.marketingDesc")}
                 </p>
               </div>
             </div>
@@ -166,14 +168,14 @@ function UserEmailPreferencesPage() {
         <div className="rounded-xl border border-border/60 bg-muted/30 p-4 text-xs text-muted-foreground flex items-start gap-2.5">
           <Shield className="h-4 w-4 text-primary shrink-0 mt-0.5" />
           <span>
-            <strong>Correos Transaccionales Esenciales:</strong> Las notificaciones críticas de seguridad, restablecimiento de contraseñas y confirmaciones de pago se seguirán enviando independientemente de estas opciones para garantizar la seguridad de tu cuenta.
+            <strong>{t("panel.emailPrefs.transactionalTitle")}</strong> {t("panel.emailPrefs.transactionalDesc")}
           </span>
         </div>
 
         <div className="flex justify-end pt-2">
           <Button onClick={handleSave} disabled={saving} className="gap-2">
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            Guardar Preferencias
+            {t("panel.emailPrefs.save")}
           </Button>
         </div>
       </div>

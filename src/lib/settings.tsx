@@ -96,7 +96,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           .from("translations")
           .select("key,value")
           .eq("locale", code);
-        for (const row of data ?? []) overrides[row.key] = row.value;
+        for (const row of data ?? []) {
+          // FIX-19: an empty-string override would render a blank label/button
+          // ("" is not nullish, so it never fell back). Treat it as missing.
+          if (typeof row.value === "string" && row.value.trim() !== "") overrides[row.key] = row.value;
+        }
       } catch {
         /* offline / unauthenticated: fall back to static dict */
       }

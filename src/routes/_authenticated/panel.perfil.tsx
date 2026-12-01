@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useSettings } from "@/lib/settings";
 import { Button } from "@/components/ui/button";
 import { getUploadUrl, confirmUpload, deleteFile, getSignedDownloadUrl } from "@/lib/storage.functions";
 import { useServerFn } from "@tanstack/react-start";
@@ -91,6 +92,7 @@ function Field({ label, value, onChange, placeholder, type = "text" }: {
 }
 
 function PerfilPage() {
+  const { t } = useSettings();
   const getUploadUrlFn = useServerFn(getUploadUrl);
   const confirmUploadFn = useServerFn(confirmUpload);
   const deleteFileFn = useServerFn(deleteFile);
@@ -186,10 +188,10 @@ function PerfilPage() {
       const signed = await getSignedDownloadUrlFn({ data: { storagePath: r2Path } });
       if (signed?.signedUrl) setAvatarUrl(signed.signedUrl);
       await supabase.from("profiles").update({ avatar_url: r2Path }).eq("id", uid);
-      toast.success("Foto actualizada");
+      toast.success(t("panel.perfil.photoUpdated"));
     } catch (err) {
       console.error(err);
-      toast.error("No se pudo subir la foto");
+      toast.error(t("panel.perfil.photoError"));
     } finally {
       setSaving(false);
     }
@@ -215,8 +217,8 @@ function PerfilPage() {
       references_list: form.references_list,
     }).eq("id", uid);
     setSaving(false);
-    if (error) return toast.error("No se pudo guardar");
-    toast.success("Perfil guardado");
+    if (error) return toast.error(t("panel.perfil.saveError"));
+    toast.success(t("panel.perfil.saved"));
   }
 
   function addSkill() {
@@ -238,23 +240,23 @@ function PerfilPage() {
             <User className="h-5 w-5" />
           </span>
           <div>
-            <h1 className="font-display text-2xl font-bold">Mi perfil</h1>
-            <p className="text-sm text-muted-foreground">Tu información base para todos tus CV.</p>
+            <h1 className="font-display text-2xl font-bold">{t("panel.perfil.title")}</h1>
+            <p className="text-sm text-muted-foreground">{t("panel.perfil.subtitle")}</p>
           </div>
         </div>
         <Button onClick={save} disabled={saving}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Guardar
+          {t("panel.perfil.save")}
         </Button>
       </div>
 
       {/* Foto + básicos */}
-      <Section title="Datos personales">
+      <Section title={t("panel.perfil.sectionPersonal")}>
         <div className="flex items-center gap-4">
           <div className="relative">
             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">
               {avatarUrl ? (
-                <img src={avatarUrl} alt="Foto" className="h-full w-full object-cover" />
+                <img src={avatarUrl} alt={t("panel.perfil.photoAlt")} className="h-full w-full object-cover" />
               ) : (
                 <Camera className="h-6 w-6 text-muted-foreground" />
               )}
@@ -263,30 +265,30 @@ function PerfilPage() {
           <div>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickPhoto} />
             <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
-              <Upload className="h-4 w-4" /> Subir foto
+              <Upload className="h-4 w-4" /> {t("panel.perfil.uploadPhoto")}
             </Button>
-            <p className="mt-1.5 text-xs text-muted-foreground">JPG o PNG, hasta 5 MB.</p>
+            <p className="mt-1.5 text-xs text-muted-foreground">{t("panel.perfil.photoHint")}</p>
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nombre completo" value={form.full_name} onChange={(v) => set("full_name", v)} />
-          <Field label="Titular profesional" value={form.headline} onChange={(v) => set("headline", v)} placeholder="Ej. Desarrollador Frontend" />
-          <Field label="Teléfono" value={form.phone} onChange={(v) => set("phone", v)} />
-          <Field label="Correo" type="email" value={form.email} onChange={(v) => set("email", v)} />
-          <Field label="Dirección" value={form.address} onChange={(v) => set("address", v)} />
-          <Field label="LinkedIn" value={form.linkedin} onChange={(v) => set("linkedin", v)} />
-          <Field label="Portafolio" value={form.portfolio} onChange={(v) => set("portfolio", v)} />
+          <Field label={t("panel.perfil.fullName")} value={form.full_name} onChange={(v) => set("full_name", v)} />
+          <Field label={t("panel.perfil.headline")} value={form.headline} onChange={(v) => set("headline", v)} placeholder={t("panel.perfil.headlinePh")} />
+          <Field label={t("panel.perfil.phone")} value={form.phone} onChange={(v) => set("phone", v)} />
+          <Field label={t("panel.perfil.email")} type="email" value={form.email} onChange={(v) => set("email", v)} />
+          <Field label={t("panel.perfil.address")} value={form.address} onChange={(v) => set("address", v)} />
+          <Field label={t("panel.perfil.linkedin")} value={form.linkedin} onChange={(v) => set("linkedin", v)} />
+          <Field label={t("panel.perfil.portfolio")} value={form.portfolio} onChange={(v) => set("portfolio", v)} />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs">Resumen profesional</Label>
+          <Label className="text-xs">{t("panel.perfil.summary")}</Label>
           <Textarea rows={3} value={form.summary} onChange={(e) => set("summary", e.target.value)} />
         </div>
       </Section>
 
       {/* Habilidades */}
-      <Section title="Habilidades">
+      <Section title={t("panel.perfil.sectionSkills")}>
         <div className="flex gap-2">
-          <Input value={skillInput} placeholder="Agregar habilidad" onChange={(e) => setSkillInput(e.target.value)}
+          <Input value={skillInput} placeholder={t("panel.perfil.addSkillPh")} onChange={(e) => setSkillInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSkill(); } }} />
           <Button variant="outline" onClick={addSkill}><Plus className="h-4 w-4" /></Button>
         </div>
@@ -299,85 +301,85 @@ function PerfilPage() {
               </button>
             </span>
           ))}
-          {form.skills.length === 0 && <p className="text-sm text-muted-foreground">Sin habilidades aún.</p>}
+          {form.skills.length === 0 && <p className="text-sm text-muted-foreground">{t("panel.perfil.noSkills")}</p>}
         </div>
       </Section>
 
       {/* Idiomas */}
-      <Section title="Idiomas">
+      <Section title={t("panel.perfil.sectionLanguages")}>
         {form.languages.map((it, i) => (
           <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-            <Input placeholder="Idioma" value={it.name} onChange={(e) => set("languages", form.languages.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
-            <Input placeholder="Nivel (Ej. Avanzado)" value={it.level} onChange={(e) => set("languages", form.languages.map((x, j) => j === i ? { ...x, level: e.target.value } : x))} />
+            <Input placeholder={t("panel.perfil.languagePh")} value={it.name} onChange={(e) => set("languages", form.languages.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
+            <Input placeholder={t("panel.perfil.levelPh")} value={it.level} onChange={(e) => set("languages", form.languages.map((x, j) => j === i ? { ...x, level: e.target.value } : x))} />
             <Button variant="ghost" size="icon" onClick={() => set("languages", form.languages.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
           </div>
         ))}
-        <Button variant="outline" size="sm" onClick={() => set("languages", [...form.languages, { name: "", level: "" }])}><Plus className="h-4 w-4" /> Agregar idioma</Button>
+        <Button variant="outline" size="sm" onClick={() => set("languages", [...form.languages, { name: "", level: "" }])}><Plus className="h-4 w-4" /> {t("panel.perfil.addLanguage")}</Button>
       </Section>
 
       {/* Certificados */}
-      <Section title="Certificados">
+      <Section title={t("panel.perfil.sectionCertificates")}>
         {form.certificates.map((it, i) => (
           <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_120px_auto]">
-            <Input placeholder="Nombre" value={it.name} onChange={(e) => set("certificates", form.certificates.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
-            <Input placeholder="Institución" value={it.issuer} onChange={(e) => set("certificates", form.certificates.map((x, j) => j === i ? { ...x, issuer: e.target.value } : x))} />
-            <Input placeholder="Año" value={it.year} onChange={(e) => set("certificates", form.certificates.map((x, j) => j === i ? { ...x, year: e.target.value } : x))} />
+            <Input placeholder={t("panel.perfil.namePh")} value={it.name} onChange={(e) => set("certificates", form.certificates.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
+            <Input placeholder={t("panel.perfil.issuerPh")} value={it.issuer} onChange={(e) => set("certificates", form.certificates.map((x, j) => j === i ? { ...x, issuer: e.target.value } : x))} />
+            <Input placeholder={t("panel.perfil.yearPh")} value={it.year} onChange={(e) => set("certificates", form.certificates.map((x, j) => j === i ? { ...x, year: e.target.value } : x))} />
             <Button variant="ghost" size="icon" onClick={() => set("certificates", form.certificates.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
           </div>
         ))}
-        <Button variant="outline" size="sm" onClick={() => set("certificates", [...form.certificates, { name: "", issuer: "", year: "" }])}><Plus className="h-4 w-4" /> Agregar certificado</Button>
+        <Button variant="outline" size="sm" onClick={() => set("certificates", [...form.certificates, { name: "", issuer: "", year: "" }])}><Plus className="h-4 w-4" /> {t("panel.perfil.addCertificate")}</Button>
       </Section>
 
       {/* Educación */}
-      <Section title="Educación">
+      <Section title={t("panel.perfil.sectionEducation")}>
         {form.education.map((it, i) => (
           <div key={i} className="space-y-2 rounded-xl border border-border p-3">
             <div className="grid gap-2 sm:grid-cols-2">
-              <Input placeholder="Institución" value={it.school} onChange={(e) => set("education", form.education.map((x, j) => j === i ? { ...x, school: e.target.value } : x))} />
-              <Input placeholder="Título / carrera" value={it.degree} onChange={(e) => set("education", form.education.map((x, j) => j === i ? { ...x, degree: e.target.value } : x))} />
-              <Input placeholder="Inicio (Ej. 2018)" value={it.start} onChange={(e) => set("education", form.education.map((x, j) => j === i ? { ...x, start: e.target.value } : x))} />
-              <Input placeholder="Fin (Ej. 2022)" value={it.end} onChange={(e) => set("education", form.education.map((x, j) => j === i ? { ...x, end: e.target.value } : x))} />
+              <Input placeholder={t("panel.perfil.schoolPh")} value={it.school} onChange={(e) => set("education", form.education.map((x, j) => j === i ? { ...x, school: e.target.value } : x))} />
+              <Input placeholder={t("panel.perfil.degreePh")} value={it.degree} onChange={(e) => set("education", form.education.map((x, j) => j === i ? { ...x, degree: e.target.value } : x))} />
+              <Input placeholder={t("panel.perfil.startPh")} value={it.start} onChange={(e) => set("education", form.education.map((x, j) => j === i ? { ...x, start: e.target.value } : x))} />
+              <Input placeholder={t("panel.perfil.endPh")} value={it.end} onChange={(e) => set("education", form.education.map((x, j) => j === i ? { ...x, end: e.target.value } : x))} />
             </div>
-            <Button variant="ghost" size="sm" onClick={() => set("education", form.education.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /> Quitar</Button>
+            <Button variant="ghost" size="sm" onClick={() => set("education", form.education.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /> {t("panel.perfil.remove")}</Button>
           </div>
         ))}
-        <Button variant="outline" size="sm" onClick={() => set("education", [...form.education, { school: "", degree: "", start: "", end: "" }])}><Plus className="h-4 w-4" /> Agregar educación</Button>
+        <Button variant="outline" size="sm" onClick={() => set("education", [...form.education, { school: "", degree: "", start: "", end: "" }])}><Plus className="h-4 w-4" /> {t("panel.perfil.addEducation")}</Button>
       </Section>
 
       {/* Experiencia */}
-      <Section title="Experiencia">
+      <Section title={t("panel.perfil.sectionExperience")}>
         {form.experience.map((it, i) => (
           <div key={i} className="space-y-2 rounded-xl border border-border p-3">
             <div className="grid gap-2 sm:grid-cols-2">
-              <Input placeholder="Empresa" value={it.company} onChange={(e) => set("experience", form.experience.map((x, j) => j === i ? { ...x, company: e.target.value } : x))} />
-              <Input placeholder="Puesto" value={it.role} onChange={(e) => set("experience", form.experience.map((x, j) => j === i ? { ...x, role: e.target.value } : x))} />
-              <Input placeholder="Inicio" value={it.start} onChange={(e) => set("experience", form.experience.map((x, j) => j === i ? { ...x, start: e.target.value } : x))} />
-              <Input placeholder="Fin" value={it.end} onChange={(e) => set("experience", form.experience.map((x, j) => j === i ? { ...x, end: e.target.value } : x))} />
+              <Input placeholder={t("panel.perfil.companyPh")} value={it.company} onChange={(e) => set("experience", form.experience.map((x, j) => j === i ? { ...x, company: e.target.value } : x))} />
+              <Input placeholder={t("panel.perfil.rolePh")} value={it.role} onChange={(e) => set("experience", form.experience.map((x, j) => j === i ? { ...x, role: e.target.value } : x))} />
+              <Input placeholder={t("panel.perfil.startShortPh")} value={it.start} onChange={(e) => set("experience", form.experience.map((x, j) => j === i ? { ...x, start: e.target.value } : x))} />
+              <Input placeholder={t("panel.perfil.endShortPh")} value={it.end} onChange={(e) => set("experience", form.experience.map((x, j) => j === i ? { ...x, end: e.target.value } : x))} />
             </div>
-            <Textarea rows={2} placeholder="Descripción / logros" value={it.description} onChange={(e) => set("experience", form.experience.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} />
-            <Button variant="ghost" size="sm" onClick={() => set("experience", form.experience.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /> Quitar</Button>
+            <Textarea rows={2} placeholder={t("panel.perfil.descPh")} value={it.description} onChange={(e) => set("experience", form.experience.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} />
+            <Button variant="ghost" size="sm" onClick={() => set("experience", form.experience.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /> {t("panel.perfil.remove")}</Button>
           </div>
         ))}
-        <Button variant="outline" size="sm" onClick={() => set("experience", [...form.experience, { company: "", role: "", start: "", end: "", description: "" }])}><Plus className="h-4 w-4" /> Agregar experiencia</Button>
+        <Button variant="outline" size="sm" onClick={() => set("experience", [...form.experience, { company: "", role: "", start: "", end: "", description: "" }])}><Plus className="h-4 w-4" /> {t("panel.perfil.addExperience")}</Button>
       </Section>
 
       {/* Referencias */}
-      <Section title="Referencias">
+      <Section title={t("panel.perfil.sectionReferences")}>
         {form.references_list.map((it, i) => (
           <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-            <Input placeholder="Nombre" value={it.name} onChange={(e) => set("references_list", form.references_list.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
-            <Input placeholder="Relación" value={it.relation} onChange={(e) => set("references_list", form.references_list.map((x, j) => j === i ? { ...x, relation: e.target.value } : x))} />
-            <Input placeholder="Contacto" value={it.contact} onChange={(e) => set("references_list", form.references_list.map((x, j) => j === i ? { ...x, contact: e.target.value } : x))} />
+            <Input placeholder={t("panel.perfil.namePh")} value={it.name} onChange={(e) => set("references_list", form.references_list.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
+            <Input placeholder={t("panel.perfil.relationPh")} value={it.relation} onChange={(e) => set("references_list", form.references_list.map((x, j) => j === i ? { ...x, relation: e.target.value } : x))} />
+            <Input placeholder={t("panel.perfil.contactPh")} value={it.contact} onChange={(e) => set("references_list", form.references_list.map((x, j) => j === i ? { ...x, contact: e.target.value } : x))} />
             <Button variant="ghost" size="icon" onClick={() => set("references_list", form.references_list.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
           </div>
         ))}
-        <Button variant="outline" size="sm" onClick={() => set("references_list", [...form.references_list, { name: "", relation: "", contact: "" }])}><Plus className="h-4 w-4" /> Agregar referencia</Button>
+        <Button variant="outline" size="sm" onClick={() => set("references_list", [...form.references_list, { name: "", relation: "", contact: "" }])}><Plus className="h-4 w-4" /> {t("panel.perfil.addReference")}</Button>
       </Section>
 
       <div className="flex justify-end">
         <Button onClick={save} disabled={saving}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Guardar perfil
+          {t("panel.perfil.saveProfile")}
         </Button>
       </div>
     </div>

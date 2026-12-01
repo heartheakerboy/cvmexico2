@@ -38,6 +38,9 @@ function getSampleForTemplate(templateId: string): ResumeDoc {
   return softwareEngineerSample;
 }
 
+// FIX-19: language-neutral code stored as the default title; translated at render.
+const DEFAULT_RESUME_TITLE = "cv_default";
+
 export const Route = createFileRoute("/_authenticated/cv/$id")({
   head: () => ({ meta: [{ title: "Editar CV | CVAI" }, { name: "robots", content: "noindex" }] }),
   validateSearch: (search: Record<string, unknown>) => ({
@@ -56,6 +59,7 @@ function EditorPage() {
 
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const { t } = useSettings();
   const [state, setState] = useState<State | null>(null);
   const [tab, setTab] = useState<Tab>("content");
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
@@ -77,7 +81,7 @@ function EditorPage() {
     (async () => {
       const { data: cv, error } = await supabase.from("resumes").select("*").eq("id", id).maybeSingle();
       if (error || !cv) {
-        toast.error("CV no encontrado");
+        toast.error(t("editor.notFound"));
         navigate({ to: "/panel/curriculums" });
         return;
       }
@@ -114,7 +118,7 @@ function EditorPage() {
           education: (importedDoc.education || cv.education || []) as ResumeDoc["education"],
           skills: (importedDoc.skills || cv.skills || []) as string[],
         });
-        toast.success("¡Tu CV ha sido importado y optimizado con una plantilla ATS!");
+        toast.success(t("editor.imported"));
       } else if (isEmpty && (paramTemplate || paramCity)) {
         tplId = paramTemplate || cv.template;
         const baseSample = getSampleForTemplate(tplId);
@@ -155,7 +159,7 @@ function EditorPage() {
       const layout = normalizeLayout(cv.layout as Partial<Layout>);
       
       const init: State = { 
-        title: cv.title ?? (paramTemplate ? `CV - ${tpl.name}` : "Mi CV"), 
+        title: cv.title ?? (paramTemplate ? `CV - ${tpl.name}` : DEFAULT_RESUME_TITLE), 
         template: tpl.id, 
         doc, 
         design, 
@@ -209,7 +213,7 @@ function EditorPage() {
       extras: extras as never, design: s.design as never, layout: s.layout as never,
     }).eq("id", id);
     setStatus(error ? "idle" : "saved");
-    if (error) toast.error("No se pudo guardar");
+    if (error) toast.error(t("editor.saveError"));
   }, [id]);
 
   // Apply an update: live state + debounced history checkpoint + debounced autosave
@@ -273,6 +277,11 @@ function EditorPage() {
   }
 
   const { doc, design, layout, template } = state;
+  // Legacy rows stored the literal "Mi CV"; show the translated default for those too.
+  const displayTitle =
+    state.title === DEFAULT_RESUME_TITLE || state.title === "Mi CV"
+      ? t("editor.defaultTitle")
+      : state.title;
   const setDoc = (patch: Partial<ResumeDoc>) => apply({ ...state, doc: { ...doc, ...patch } });
   const setDesign = (patch: Partial<Design>) => apply({ ...state, design: { ...design, ...patch } });
   const setLayout = (l: Layout) => apply({ ...state, layout: l });
@@ -284,28 +293,28 @@ function EditorPage() {
       <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur print:hidden">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4">
           <Link to="/panel/curriculums" className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Volver</span>
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">{t("editor.back")}</span>
           </Link>
           <Input
-            value={state.title}
+            value={displayTitle}
             onChange={(e) => apply({ ...state, title: e.target.value })}
             className="max-w-[220px] border-transparent bg-transparent font-medium focus-visible:border-input"
           />
           <div className="flex items-center gap-1.5">
             <span className="mr-1 hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
-              {status === "saving" ? <><Loader2 className="h-3 w-3 animate-spin" /> Guardando…</> : status === "saved" ? <><Check className="h-3 w-3" /> Guardado</> : null}
+              {status === "saving" ? <><Loader2 className="h-3 w-3 animate-spin" /> {t("editor.saving")}</> : status === "saved" ? <><Check className="h-3 w-3" /> {t("editor.saved")}</> : null}
             </span>
-            <Button variant="ghost" size="icon" disabled={!canUndo} onClick={undo} title="Deshacer"><Undo2 className="h-4 w-4" /></Button>
-            <Button variant="ghost" size="icon" disabled={!canRedo} onClick={redo} title="Rehacer"><Redo2 className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" disabled={!canUndo} onClick={undo} title={t("editor.undo")}><Undo2 className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" disabled={!canRedo} onClick={redo} title={t("editor.redo")}><Redo2 className="h-4 w-4" /></Button>
             <Button className="gap-2" onClick={async () => {
               setExporting(true);
-              const toastId = toast.loading("Generando PDF…");
+              const toastId = toast.loading(t("editor.pdfGenerating"));
               try {
-                const pdfBlob = await exportToPdf("resume-print-area", state.title);
+                const pdfBlob = await exportToPdf("resume-print-area", displayTitle);
 
                 const { data: userData } = await supabase.auth.getUser();
                 const userId = userData.user?.id || "anonymous";
-                const fileName = `${state.title.replace(/[^a-zA-Z0-9.-]/g, "_")}.pdf`;
+                const fileName = `${displayTitle.replace(/[^a-zA-Z0-9.-]/g, "_")}.pdf`;
 
                 try {
                   const { uploadUrl, storagePath, fileId } = await getUploadUrlFn({
@@ -322,7 +331,7 @@ function EditorPage() {
                     await confirmUploadFn({ data: { fileId, fileSize: pdfBlob.size } });
                     await supabase.from("downloads").insert({
                       user_id: userId, title: fileName, kind: "pdf",
-                      storage_path: storagePath, size_bytes: pdfBlob.size, source: "CV Generado",
+                      storage_path: storagePath, size_bytes: pdfBlob.size, source: "cv_generated",
                     });
                   }
                 } catch { /* Storage optional — still download */ }
@@ -332,38 +341,38 @@ function EditorPage() {
                 link.download = fileName;
                 link.click();
 
-                toast.success("¡PDF descargado!", { id: toastId });
+                toast.success(t("editor.pdfDownloaded"), { id: toastId });
               } catch (err: any) {
                 console.error("Export error:", err);
-                toast.error("Error al exportar PDF: " + err.message, { id: toastId });
+                toast.error(t("editor.pdfError"), { id: toastId });
               } finally {
                 setExporting(false);
               }
             }} disabled={exporting || exportingDocx}>
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-              <span className="hidden sm:inline">Descargar PDF</span>
+              <span className="hidden sm:inline">{t("editor.downloadPdf")}</span>
             </Button>
 
             <Button variant="outline" className="gap-2" onClick={async () => {
               setExportingDocx(true);
-              const toastId = toast.loading("Generando DOCX…");
+              const toastId = toast.loading(t("editor.docxGenerating"));
               try {
-                await exportToDocx(doc, design, state.title);
-                toast.success("¡DOCX descargado!", { id: toastId });
+                await exportToDocx(doc, design, displayTitle);
+                toast.success(t("editor.docxDownloaded"), { id: toastId });
               } catch (err: any) {
                 console.error("DOCX error:", err);
-                toast.error("Error al exportar DOCX: " + err.message, { id: toastId });
+                toast.error(t("editor.docxError"), { id: toastId });
               } finally {
                 setExportingDocx(false);
               }
             }} disabled={exporting || exportingDocx}>
               {exportingDocx ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
-              <span className="hidden sm:inline">Descargar DOCX</span>
+              <span className="hidden sm:inline">{t("editor.downloadDocx")}</span>
             </Button>
           </div>
         </div>
         <div className="mx-auto flex max-w-7xl gap-1 px-4">
-          {([["content", "Contenido", FileText], ["sections", "Secciones", ListOrdered], ["design", "Diseño", Palette], ["template", "Plantilla", LayoutTemplate]] as const).map(([t, lbl, Icon]) => (
+          {([["content", t("editor.tabContent"), FileText], ["sections", t("editor.tabSections"), ListOrdered], ["design", t("editor.tabDesign"), Palette], ["template", t("editor.tabTemplate"), LayoutTemplate]] as const).map(([t, lbl, Icon]) => (
             <button key={t} onClick={() => setTab(t)} className={cn("flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors", tab === t ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
               <Icon className="h-4 w-4" /> {lbl}
             </button>
@@ -402,7 +411,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 }
 
 function ContentTab({ doc, setDoc, templateId }: { doc: ResumeDoc; setDoc: (p: Partial<ResumeDoc>) => void; templateId: string }) {
-  const { prefs } = useSettings();
+  const { prefs, t } = useSettings();
   const lang = prefs.resumeLang === "bilingual" ? "bilingual" : prefs.resumeLang;
   const docRef = useRef(doc);
   docRef.current = doc;
@@ -433,18 +442,18 @@ function ContentTab({ doc, setDoc, templateId }: { doc: ResumeDoc; setDoc: (p: P
   }, [templateId]);
   return (
     <AiProvider lang={lang} getContext={getContext}>
-      <Card title="Datos personales">
+      <Card title={t("editor.personalTitle")}>
         <div className="space-y-3">
           <PhotoField value={doc.photo_url} onChange={(v) => setDoc({ photo_url: v })} />
-          <TextField label="Nombre completo" value={doc.full_name} onChange={(v) => setDoc({ full_name: v })} />
-          <AiField label="Título profesional" section="Título profesional" field="Título / headline" value={doc.headline} onChange={(v) => setDoc({ headline: v })} placeholder="Ej. Ingeniero de Software" />
+          <TextField label={t("editor.fullName")} value={doc.full_name} onChange={(v) => setDoc({ full_name: v })} />
+          <AiField label={t("editor.headline")} section="Título profesional" field="Título / headline" value={doc.headline} onChange={(v) => setDoc({ headline: v })} placeholder={t("editor.headlinePh")} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField label="Correo" value={doc.email} onChange={(v) => setDoc({ email: v })} />
-            <TextField label="Teléfono" value={doc.phone} onChange={(v) => setDoc({ phone: v })} />
+            <TextField label={t("editor.email")} value={doc.email} onChange={(v) => setDoc({ email: v })} />
+            <TextField label={t("editor.phone")} value={doc.phone} onChange={(v) => setDoc({ phone: v })} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label className="text-xs">Ciudad optimización IA</Label>
+              <Label className="text-xs">{t("editor.cityAi")}</Label>
               <Select
                 value={(doc as any).citySlug || "none"}
                 onValueChange={(val) => {
@@ -462,10 +471,10 @@ function ContentTab({ doc, setDoc, templateId }: { doc: ResumeDoc; setDoc: (p: P
                 }}
               >
                 <SelectTrigger className="h-9 w-full bg-background border border-input rounded-md px-3 py-1 text-sm shadow-sm">
-                  <SelectValue placeholder="Ninguna / Otra" />
+                  <SelectValue placeholder={t("editor.none")} />
                 </SelectTrigger>
                 <SelectContent className="max-h-56">
-                  <SelectItem value="none">Ninguna / Otra</SelectItem>
+                  <SelectItem value="none">{t("editor.none")}</SelectItem>
                   {getStaticCities().map((c) => (
                     <SelectItem key={c.slug} value={c.slug}>
                       {c.name}
@@ -474,33 +483,33 @@ function ContentTab({ doc, setDoc, templateId }: { doc: ResumeDoc; setDoc: (p: P
                 </SelectContent>
               </Select>
             </div>
-            <TextField label="Ubicación" value={doc.location} onChange={(v) => setDoc({ location: v })} placeholder="Ej. Monterrey, N.L." />
+            <TextField label={t("editor.location")} value={doc.location} onChange={(v) => setDoc({ location: v })} placeholder={t("editor.locationPh")} />
           </div>
           <div className="space-y-1.5">
-            <TextField label="Sitio / Portafolio" value={doc.website} onChange={(v) => setDoc({ website: v })} />
+            <TextField label={t("editor.website")} value={doc.website} onChange={(v) => setDoc({ website: v })} />
           </div>
         </div>
       </Card>
       <Card title={SECTION_LABELS.summary}>
-        <AiField label="" section="Resumen profesional" field="Resumen profesional" multiline rows={4} value={doc.summary} onChange={(v) => setDoc({ summary: v })} placeholder="Breve descripción de tu perfil profesional…" />
+        <AiField label="" section="Resumen profesional" field="Resumen profesional" multiline rows={4} value={doc.summary} onChange={(v) => setDoc({ summary: v })} placeholder={t("editor.summaryPh")} />
       </Card>
       <Card title={SECTION_LABELS.experience}>
         <ArrayEditor
           items={doc.experience}
           onChange={(v) => setDoc({ experience: v })}
           blank={{ role: "", company: "", period: "", location: "", description: "" }}
-          addLabel="Añadir experiencia"
+          addLabel={t("editor.addExperience")}
           render={(e, up) => (
             <div className="space-y-2">
               <div className="grid gap-2 sm:grid-cols-2">
-                <Input placeholder="Puesto" value={e.role} onChange={(ev) => up({ role: ev.target.value })} />
-                <Input placeholder="Empresa" value={e.company} onChange={(ev) => up({ company: ev.target.value })} />
+                <Input placeholder={t("editor.rolePh")} value={e.role} onChange={(ev) => up({ role: ev.target.value })} />
+                <Input placeholder={t("editor.companyPh")} value={e.company} onChange={(ev) => up({ company: ev.target.value })} />
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <Input placeholder="Periodo" value={e.period} onChange={(ev) => up({ period: ev.target.value })} />
-                <Input placeholder="Ubicación" value={e.location} onChange={(ev) => up({ location: ev.target.value })} />
+                <Input placeholder={t("editor.periodPh")} value={e.period} onChange={(ev) => up({ period: ev.target.value })} />
+                <Input placeholder={t("editor.locationPlaceholder")} value={e.location} onChange={(ev) => up({ location: ev.target.value })} />
               </div>
-              <AiField label="" section="Experiencia laboral" field="Logros y responsabilidades" multiline rows={3} value={e.description} onChange={(v) => up({ description: v })} placeholder="Logros y responsabilidades" />
+              <AiField label="" section="Experiencia laboral" field="Logros y responsabilidades" multiline rows={3} value={e.description} onChange={(v) => up({ description: v })} placeholder={t("editor.achievementsPh")} />
             </div>
           )}
         />
@@ -510,24 +519,24 @@ function ContentTab({ doc, setDoc, templateId }: { doc: ResumeDoc; setDoc: (p: P
           items={doc.education}
           onChange={(v) => setDoc({ education: v })}
           blank={{ degree: "", school: "", period: "", location: "", description: "" }}
-          addLabel="Añadir educación"
+          addLabel={t("editor.addEducation")}
           render={(e, up) => (
             <div className="space-y-2">
-              <Input placeholder="Título / Carrera" value={e.degree} onChange={(ev) => up({ degree: ev.target.value })} />
+              <Input placeholder={t("editor.degreePh")} value={e.degree} onChange={(ev) => up({ degree: ev.target.value })} />
               <div className="grid gap-2 sm:grid-cols-2">
-                <Input placeholder="Institución" value={e.school} onChange={(ev) => up({ school: ev.target.value })} />
-                <Input placeholder="Periodo" value={e.period} onChange={(ev) => up({ period: ev.target.value })} />
+                <Input placeholder={t("editor.institutionPh")} value={e.school} onChange={(ev) => up({ school: ev.target.value })} />
+                <Input placeholder={t("editor.periodPh")} value={e.period} onChange={(ev) => up({ period: ev.target.value })} />
               </div>
-              <AiField label="" section="Educación" field="Descripción" multiline rows={2} value={e.description} onChange={(v) => up({ description: v })} placeholder="Descripción (opcional)" />
+              <AiField label="" section="Educación" field="Descripción" multiline rows={2} value={e.description} onChange={(v) => up({ description: v })} placeholder={t("editor.descOptionalPh")} />
             </div>
           )}
         />
       </Card>
       <Card title={SECTION_LABELS.skills}>
-        <TagEditor items={doc.skills} onChange={(v) => setDoc({ skills: v })} placeholder="Añadir habilidad y Enter" />
+        <TagEditor items={doc.skills} onChange={(v) => setDoc({ skills: v })} placeholder={t("editor.addSkillPh")} />
         <div className="mt-3 flex gap-2">
-          <AiSuggestButton section="Habilidades" current={doc.skills} onAdd={(items) => setDoc({ skills: [...doc.skills, ...items] })} action="suggest_skills" label="Sugerir habilidades" />
-          <AiSuggestButton section="Habilidades" current={doc.skills} onAdd={(items) => setDoc({ skills: [...doc.skills, ...items] })} action="suggest_keywords" label="Palabras clave ATS" />
+          <AiSuggestButton section="Habilidades" current={doc.skills} onAdd={(items) => setDoc({ skills: [...doc.skills, ...items] })} action="suggest_skills" label={t("editor.suggestSkills")} />
+          <AiSuggestButton section="Habilidades" current={doc.skills} onAdd={(items) => setDoc({ skills: [...doc.skills, ...items] })} action="suggest_keywords" label={t("editor.suggestKeywords")} />
         </div>
       </Card>
       <Card title={SECTION_LABELS.projects}>
@@ -535,15 +544,15 @@ function ContentTab({ doc, setDoc, templateId }: { doc: ResumeDoc; setDoc: (p: P
           items={doc.projects}
           onChange={(v) => setDoc({ projects: v })}
           blank={{ name: "", description: "", link: "", period: "" }}
-          addLabel="Añadir proyecto"
+          addLabel={t("editor.addProject")}
           render={(p, up) => (
             <div className="space-y-2">
               <div className="grid gap-2 sm:grid-cols-2">
-                <Input placeholder="Nombre" value={p.name} onChange={(ev) => up({ name: ev.target.value })} />
-                <Input placeholder="Periodo" value={p.period} onChange={(ev) => up({ period: ev.target.value })} />
+                <Input placeholder={t("editor.namePh")} value={p.name} onChange={(ev) => up({ name: ev.target.value })} />
+                <Input placeholder={t("editor.periodPh")} value={p.period} onChange={(ev) => up({ period: ev.target.value })} />
               </div>
-              <AiField label="" section="Proyectos" field="Descripción del proyecto" multiline rows={2} value={p.description} onChange={(v) => up({ description: v })} placeholder="Descripción" />
-              <Input placeholder="Enlace" value={p.link} onChange={(ev) => up({ link: ev.target.value })} />
+              <AiField label="" section="Proyectos" field="Descripción del proyecto" multiline rows={2} value={p.description} onChange={(v) => up({ description: v })} placeholder={t("editor.projectDescPh")} />
+              <Input placeholder={t("editor.linkPh")} value={p.link} onChange={(ev) => up({ link: ev.target.value })} />
             </div>
           )}
         />
@@ -553,11 +562,11 @@ function ContentTab({ doc, setDoc, templateId }: { doc: ResumeDoc; setDoc: (p: P
           items={doc.languages}
           onChange={(v) => setDoc({ languages: v })}
           blank={{ name: "", level: "" }}
-          addLabel="Añadir idioma"
+          addLabel={t("editor.addLanguage")}
           render={(l, up) => (
             <div className="grid gap-2 sm:grid-cols-2">
-              <Input placeholder="Idioma" value={l.name} onChange={(ev) => up({ name: ev.target.value })} />
-              <Input placeholder="Nivel" value={l.level} onChange={(ev) => up({ level: ev.target.value })} />
+              <Input placeholder={t("editor.languagePh")} value={l.name} onChange={(ev) => up({ name: ev.target.value })} />
+              <Input placeholder={t("editor.levelPh")} value={l.level} onChange={(ev) => up({ level: ev.target.value })} />
             </div>
           )}
         />
@@ -567,13 +576,13 @@ function ContentTab({ doc, setDoc, templateId }: { doc: ResumeDoc; setDoc: (p: P
           items={doc.certifications}
           onChange={(v) => setDoc({ certifications: v })}
           blank={{ name: "", issuer: "", year: "" }}
-          addLabel="Añadir certificación"
+          addLabel={t("editor.addCertification")}
           render={(c, up) => (
             <div className="space-y-2">
-              <Input placeholder="Nombre" value={c.name} onChange={(ev) => up({ name: ev.target.value })} />
+              <Input placeholder={t("editor.namePh")} value={c.name} onChange={(ev) => up({ name: ev.target.value })} />
               <div className="grid gap-2 sm:grid-cols-2">
-                <Input placeholder="Emisor" value={c.issuer} onChange={(ev) => up({ issuer: ev.target.value })} />
-                <Input placeholder="Año" value={c.year} onChange={(ev) => up({ year: ev.target.value })} />
+                <Input placeholder={t("editor.issuerPh")} value={c.issuer} onChange={(ev) => up({ issuer: ev.target.value })} />
+                <Input placeholder={t("editor.yearPh")} value={c.year} onChange={(ev) => up({ year: ev.target.value })} />
               </div>
             </div>
           )}
@@ -584,13 +593,13 @@ function ContentTab({ doc, setDoc, templateId }: { doc: ResumeDoc; setDoc: (p: P
           items={doc.awards}
           onChange={(v) => setDoc({ awards: v })}
           blank={{ name: "", issuer: "", year: "" }}
-          addLabel="Añadir premio"
+          addLabel={t("editor.addAward")}
           render={(a, up) => (
             <div className="space-y-2">
-              <Input placeholder="Nombre" value={a.name} onChange={(ev) => up({ name: ev.target.value })} />
+              <Input placeholder={t("editor.namePh")} value={a.name} onChange={(ev) => up({ name: ev.target.value })} />
               <div className="grid gap-2 sm:grid-cols-2">
-                <Input placeholder="Otorgado por" value={a.issuer} onChange={(ev) => up({ issuer: ev.target.value })} />
-                <Input placeholder="Año" value={a.year} onChange={(ev) => up({ year: ev.target.value })} />
+                <Input placeholder={t("editor.awardedByPh")} value={a.issuer} onChange={(ev) => up({ issuer: ev.target.value })} />
+                <Input placeholder={t("editor.yearPh")} value={a.year} onChange={(ev) => up({ year: ev.target.value })} />
               </div>
             </div>
           )}
@@ -601,31 +610,31 @@ function ContentTab({ doc, setDoc, templateId }: { doc: ResumeDoc; setDoc: (p: P
           items={doc.references}
           onChange={(v) => setDoc({ references: v })}
           blank={{ name: "", relation: "", contact: "" }}
-          addLabel="Añadir referencia"
+          addLabel={t("editor.addReference")}
           render={(r, up) => (
             <div className="space-y-2">
-              <Input placeholder="Nombre" value={r.name} onChange={(ev) => up({ name: ev.target.value })} />
+              <Input placeholder={t("editor.namePh")} value={r.name} onChange={(ev) => up({ name: ev.target.value })} />
               <div className="grid gap-2 sm:grid-cols-2">
-                <Input placeholder="Relación" value={r.relation} onChange={(ev) => up({ relation: ev.target.value })} />
-                <Input placeholder="Contacto" value={r.contact} onChange={(ev) => up({ contact: ev.target.value })} />
+                <Input placeholder={t("editor.relationPh")} value={r.relation} onChange={(ev) => up({ relation: ev.target.value })} />
+                <Input placeholder={t("editor.contactPh")} value={r.contact} onChange={(ev) => up({ contact: ev.target.value })} />
               </div>
             </div>
           )}
         />
       </Card>
       <Card title={SECTION_LABELS.interests}>
-        <TagEditor items={doc.interests} onChange={(v) => setDoc({ interests: v })} placeholder="Añadir interés y Enter" />
+        <TagEditor items={doc.interests} onChange={(v) => setDoc({ interests: v })} placeholder={t("editor.addInterestPh")} />
       </Card>
       <Card title={SECTION_LABELS.socials}>
         <ArrayEditor
           items={doc.socials}
           onChange={(v) => setDoc({ socials: v })}
           blank={{ label: "", url: "" }}
-          addLabel="Añadir red social"
+          addLabel={t("editor.addSocial")}
           render={(s, up) => (
             <div className="grid gap-2 sm:grid-cols-2">
-              <Input placeholder="Red (LinkedIn)" value={s.label} onChange={(ev) => up({ label: ev.target.value })} />
-              <Input placeholder="URL" value={s.url} onChange={(ev) => up({ url: ev.target.value })} />
+              <Input placeholder={t("editor.socialLabelPh")} value={s.label} onChange={(ev) => up({ label: ev.target.value })} />
+              <Input placeholder={t("editor.urlPh")} value={s.url} onChange={(ev) => up({ url: ev.target.value })} />
             </div>
           )}
         />
@@ -635,6 +644,7 @@ function ContentTab({ doc, setDoc, templateId }: { doc: ResumeDoc; setDoc: (p: P
 }
 
 function PhotoField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useSettings();
   const inputRef = useRef<HTMLInputElement>(null);
   async function onFile(file: File) {
     const dataUrl = await resizeImage(file, 400);
@@ -646,7 +656,7 @@ function PhotoField({ value, onChange }: { value: string; onChange: (v: string) 
         {value ? <img src={value} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-muted-foreground"><Upload className="h-5 w-5" /></div>}
       </div>
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()}>Subir foto</Button>
+        <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()}>{t("editor.uploadPhoto")}</Button>
         {value && <Button variant="ghost" size="sm" onClick={() => onChange("")}><X className="h-4 w-4" /></Button>}
         <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
       </div>
@@ -678,6 +688,7 @@ function resizeImage(file: File, max: number): Promise<string> {
 
 /* ---------- Sections tab (show/hide + drag reorder) ---------- */
 function SectionsTab({ layout, setLayout }: { layout: Layout; setLayout: (l: Layout) => void }) {
+  const { t } = useSettings();
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const order = layout.order.length ? layout.order : ALL_SECTIONS;
 
@@ -693,8 +704,8 @@ function SectionsTab({ layout, setLayout }: { layout: Layout; setLayout: (l: Lay
   }
 
   return (
-    <Card title="Orden y visibilidad de secciones">
-      <p className="mb-3 text-xs text-muted-foreground">Arrastra para reordenar. Usa el ojo para mostrar u ocultar.</p>
+    <Card title={t("editor.sectionsTitle")}>
+      <p className="mb-3 text-xs text-muted-foreground">{t("editor.sectionsHint")}</p>
       <div className="space-y-2">
         {order.map((key, i) => {
           const hidden = layout.hidden.includes(key);
@@ -722,10 +733,11 @@ function SectionsTab({ layout, setLayout }: { layout: Layout; setLayout: (l: Lay
 
 /* ---------- Design tab ---------- */
 function DesignTab({ design, setDesign }: { design: Design; setDesign: (p: Partial<Design>) => void }) {
+  const { t } = useSettings();
   const swatches = ["#2563eb", "#0ea5e9", "#0d9488", "#16a34a", "#7c3aed", "#e11d48", "#ea580c", "#c8a44d", "#111827"];
   return (
     <>
-      <Card title="Color de acento">
+      <Card title={t("editor.accentTitle")}>
         <div className="flex flex-wrap items-center gap-2">
           {swatches.map((c) => (
             <button key={c} onClick={() => setDesign({ accent: c })} className={cn("h-8 w-8 rounded-full border-2", design.accent.toLowerCase() === c ? "border-foreground" : "border-transparent")} style={{ background: c }} />
@@ -733,32 +745,32 @@ function DesignTab({ design, setDesign }: { design: Design; setDesign: (p: Parti
           <input type="color" value={design.accent} onChange={(e) => setDesign({ accent: e.target.value })} className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent" />
         </div>
       </Card>
-      <Card title="Tipografía">
+      <Card title={t("editor.typographyTitle")}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label className="text-xs">Títulos</Label>
+            <Label className="text-xs">{t("editor.headingsLabel")}</Label>
             <select value={design.headingFont} onChange={(e) => setDesign({ headingFont: e.target.value as Design["headingFont"] })} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
               {Object.entries(FONT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Cuerpo</Label>
+            <Label className="text-xs">{t("editor.bodyLabel")}</Label>
             <select value={design.bodyFont} onChange={(e) => setDesign({ bodyFont: e.target.value as Design["bodyFont"] })} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
               {Object.entries(FONT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
         </div>
-        <Slider label={`Tamaño de fuente (${Math.round(design.fontScale * 100)}%)`} min={0.85} max={1.2} step={0.05} value={design.fontScale} onChange={(v) => setDesign({ fontScale: v })} />
+        <Slider label={t("editor.fontSizeLabel", { pct: Math.round(design.fontScale * 100) })} min={0.85} max={1.2} step={0.05} value={design.fontScale} onChange={(v) => setDesign({ fontScale: v })} />
       </Card>
-      <Card title="Espaciado y márgenes">
-        <Slider label={`Márgenes (${design.margin} mm)`} min={8} max={22} step={1} value={design.margin} onChange={(v) => setDesign({ margin: v })} />
-        <Slider label={`Espacio entre secciones (${Math.round(design.spacing * 100)}%)`} min={0.7} max={1.5} step={0.1} value={design.spacing} onChange={(v) => setDesign({ spacing: v })} />
+      <Card title={t("editor.spacingTitle")}>
+        <Slider label={t("editor.marginsLabel", { mm: design.margin })} min={8} max={22} step={1} value={design.margin} onChange={(v) => setDesign({ margin: v })} />
+        <Slider label={t("editor.sectionSpacingLabel", { pct: Math.round(design.spacing * 100) })} min={0.7} max={1.5} step={0.1} value={design.spacing} onChange={(v) => setDesign({ spacing: v })} />
       </Card>
-      <Card title="Formato de página">
+      <Card title={t("editor.pageFormatTitle")}>
         <div className="flex gap-2">
           {(["a4", "letter"] as const).map((p) => (
             <Button key={p} variant={design.paper === p ? "default" : "outline"} size="sm" onClick={() => setDesign({ paper: p })}>
-              {p === "a4" ? "A4" : "Carta (Letter)"}
+              {p === "a4" ? t("editor.a4") : t("editor.letter")}
             </Button>
           ))}
         </div>
@@ -778,9 +790,10 @@ function Slider({ label, value, onChange, min, max, step }: { label: string; val
 
 /* ---------- Template tab ---------- */
 function TemplateTab({ current, onPick }: { current: string; onPick: (id: string) => void }) {
+  const { t } = useSettings();
   return (
-    <Card title="Cambiar plantilla">
-      <p className="mb-4 text-xs text-muted-foreground">Tus datos se conservan al cambiar de plantilla. Solo cambia el diseño.</p>
+    <Card title={t("editor.templateTitle")}>
+      <p className="mb-4 text-xs text-muted-foreground">{t("editor.templateHint")}</p>
       <div className="grid grid-cols-2 gap-3">
         {TEMPLATES.map((t) => (
           <button key={t.id} onClick={() => onPick(t.id)} className={cn("group overflow-hidden rounded-xl border-2 text-left transition-colors", current === t.id ? "border-primary" : "border-border hover:border-primary/40")}>

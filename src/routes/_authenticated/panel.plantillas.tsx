@@ -3,6 +3,7 @@ import { useState } from "react";
 import { LayoutTemplate, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useSettings } from "@/lib/settings";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory } from "@/lib/resume/registry";
@@ -15,6 +16,14 @@ export const Route = createFileRoute("/_authenticated/panel/plantillas")({
 
 function PlantillasPage() {
   const navigate = useNavigate();
+  const { t } = useSettings();
+  // Category names come from the registry (Spanish constants); translate the
+  // filter label when a plantillasPage.filter.* key exists, else keep the raw name.
+  const catLabel = (c: string) => {
+    const key = `plantillasPage.filter.${c}`;
+    const translated = t(key);
+    return translated === key ? c : translated;
+  };
   const [creating, setCreating] = useState<string | null>(null);
   const [filter, setFilter] = useState<TemplateCategory | "Todas">("Todas");
 
@@ -39,11 +48,11 @@ function PlantillasPage() {
 
       if (error || !cv) throw error ?? new Error("No se pudo crear");
 
-      toast.success(`Plantilla ${name} lista para editar`);
+      toast.success(t("panel.plantillas.readyToast", { name }));
       navigate({ to: "/cv/$id", params: { id: cv.id } });
     } catch (e) {
       console.error(e);
-      toast.error("No se pudo crear el CV. Inténtalo de nuevo.");
+      toast.error(t("panel.plantillas.errCreate"));
     } finally {
       setCreating(null);
     }
@@ -58,9 +67,9 @@ function PlantillasPage() {
           <LayoutTemplate className="h-5 w-5" />
         </span>
         <div>
-          <h1 className="font-display text-2xl font-bold">Plantillas</h1>
+          <h1 className="font-display text-2xl font-bold">{t("panel.plantillas.title")}</h1>
           <p className="text-sm text-muted-foreground">
-            Elige un diseño profesional y compatible con ATS para empezar tu CV.
+            {t("panel.plantillas.subtitle")}
           </p>
         </div>
       </div>
@@ -75,7 +84,7 @@ function PlantillasPage() {
               filter === c ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground",
             )}
           >
-            {c}
+            {catLabel(c)}
           </button>
         ))}
       </div>
@@ -102,7 +111,7 @@ function PlantillasPage() {
                 onClick={() => useTemplate(t.id, t.name)}
                 disabled={creating !== null}
               >
-                {creating === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Usar plantilla
+                {creating === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {t("panel.plantillas.useTemplate")}
               </Button>
             </div>
           </div>

@@ -1967,7 +1967,7 @@ function GuiaHacerCvArticle({ copyLink, copied }: { copyLink: () => void; copied
               Guía Completa
             </Badge>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" /> 12 min de lectura
+              <Clock className="h-3.5 w-3.5" /> 8 min de lectura
             </span>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" /> Actualizado para 2026
@@ -2102,6 +2102,171 @@ function GuiaHacerCvArticle({ copyLink, copied }: { copyLink: () => void; copied
               </p>
             </section>
 
+            {/* 4. Experiencia laboral con logros medibles */}
+            <section className="space-y-4 border-t border-border/50 pt-6">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
+                4. Experiencia laboral con logros medibles
+              </h2>
+              <p>
+                La experiencia laboral es la sección con más peso para el reclutador, pero no basta con enumerar funciones: lo que convence son los <strong>resultados</strong>. Cada puesto debe responder una pregunta sencilla: ¿qué mejoró gracias a tu trabajo?
+              </p>
+              <div className="rounded-2xl border-l-4 border-primary bg-primary/5 p-4 text-sm text-foreground/90">
+                <p className="font-medium">
+                  <strong>Fórmula recomendada:</strong> verbo de acción + qué hiciste + resultado medible. Por ejemplo: <em>“Reduje”, “Aumenté”, “Automaticé” o “Coordiné”</em>, seguidos de una cifra concreta.
+                </p>
+              </div>
+              <ul className="list-disc space-y-2 pl-5 text-sm text-foreground/90">
+                <li><strong>“Aumenté las ventas en línea 25% en seis meses</strong> al rediseñar las fichas de producto y dar seguimiento semanal a los clientes que abandonaban el carrito.”</li>
+                <li><strong>“Reduje el tiempo de entrega de 10 a 4 días hábiles</strong> al reorganizar la ruta de reparto y coordinar a un equipo de 8 personas.”</li>
+                <li><strong>“Automaticé el reporte semanal de inventarios y ahorré 6 horas de trabajo manual por semana</strong> con una plantilla de Excel y fórmulas de conciliación.”</li>
+                <li><strong>“Negocié con tres proveedores y reduje los costos de insumos en $18,000 MXN mensuales</strong> sin afectar la calidad del producto final.”</li>
+              </ul>
+              <p>
+                Ordena los puestos del más reciente al más antiguo, con puesto, empresa, ciudad y fechas en formato mes y año (por ejemplo, <em>ene 2023 – dic 2025</em>). Incluye de 3 a 5 viñetas por puesto y, si un empleo no tiene cifras exactas, describe el alcance: a cuántas personas atendías, cuántos proyectos llevabas al mismo tiempo o qué tan grande era el equipo.
+              </p>
+              <p>
+                Adapta las viñetas a cada vacante: si la oferta pide experiencia en atención a clientes, coloca primero los logros de servicio; si pide manejo de inventarios, destaca los de almacén. Un mismo puesto puede contarse de varias formas, y la versión correcta es la que responde a lo que esa empresa está buscando.
+              </p>
+            </section>
+
+            {/* 5. Formación y habilidades */}
+            <section className="space-y-4 border-t border-border/50 pt-6">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
+                5. Formación y habilidades
+              </h2>
+              <p>
+                Ordena tu formación de la más reciente a la más antigua: título o grado, institución y año de término (o fecha prevista si aún estudias). Si eres recién egresado, esta sección va antes de la experiencia laboral; si ya tienes trayectoria, va después.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-2xl border border-border bg-card p-4 text-sm">
+                  <p className="font-semibold text-foreground mb-2">Habilidades técnicas</p>
+                  <ul className="space-y-1 text-muted-foreground text-xs">
+                    <li>• Herramientas y software propios de tu área (por ejemplo, Excel avanzado, SAP, CONTPAQi o Python)</li>
+                    <li>• Certificaciones con institución y año de obtención</li>
+                    <li>• Idiomas con nivel claro: básico, intermedio, avanzado o C1 según el Marco Común Europeo</li>
+                  </ul>
+                </div>
+                <div className="rounded-2xl border border-border bg-card p-4 text-sm">
+                  <p className="font-semibold text-foreground mb-2">Habilidades blandas</p>
+                  <ul className="space-y-1 text-muted-foreground text-xs">
+                    <li>• Solo las que puedas respaldar con un ejemplo concreto de tu experiencia</li>
+                    <li>• Trabajo en equipo, comunicación con clientes o liderazgo de proyectos</li>
+                    <li>• Evita listas genéricas como “proactivo” o “trabajador” sin evidencia</li>
+                  </ul>
+                </div>
+              </div>
+              <p>
+                Las certificaciones valen más cuando incluyen quién las otorga y en qué año las obtuviste; un curso sin terminar o sin institución reconocible aporta poco. En idiomas, sé honesto con tu nivel: un intermedio real es más útil que un avanzado que no resiste una entrevista en ese idioma.
+              </p>
+              <p>
+                <strong>Qué dejar fuera:</strong> la educación primaria y secundaria, los cursos sin relación con la vacante y las habilidades que ya no usas. Cada línea de esta sección debe ayudar al reclutador a imaginarte en el puesto.
+              </p>
+            </section>
+
+            {/* 6. Formato, extensión y errores comunes */}
+            <section className="space-y-4 border-t border-border/50 pt-6">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
+                6. Formato, extensión y errores comunes
+              </h2>
+              <p>
+                Un buen CV se lee en segundos: usa una sola página y, solo si tienes más de 10 años de experiencia o un perfil directivo, un máximo de dos. Exporta siempre en <strong>PDF con texto seleccionable</strong>, con una tipografía legible, márgenes uniformes y las fechas siempre en el mismo formato (mes y año en todo el documento).
+              </p>
+              <p>
+                Evita la foto, las tablas, las columnas y los gráficos de barras de habilidades: además de distraer, muchos de esos elementos se desordenan al pasar por un filtro ATS y el reclutador termina leyendo un documento roto. Si la vacante pide foto de forma explícita, agrégala solo en ese caso.
+              </p>
+              <p className="font-semibold text-foreground">Los 5 errores más comunes:</p>
+              <ol className="list-decimal space-y-2 pl-5 text-sm text-foreground/90">
+                <li><strong>Errores de ortografía y acentuación.</strong> Una sola falta puede descartarte; lee el CV en voz alta y pídele a otra persona que lo revise antes de enviarlo.</li>
+                <li><strong>Un objetivo genérico.</strong> “Busco una oportunidad para crecer” no dice nada de ti; usa un perfil profesional con tu área, tus años de experiencia y un logro concreto.</li>
+                <li><strong>Exagerar tu nivel.</strong> Decir que dominas un idioma o una herramienta que apenas conoces se detecta en la entrevista o en una prueba práctica, y daña tu credibilidad.</li>
+                <li><strong>Un correo poco profesional.</strong> Usa un correo con tu nombre y apellido, no apodos, números sin sentido ni cuentas compartidas con otra persona.</li>
+                <li><strong>Un CV sin palabras clave.</strong> Si la vacante pide Excel avanzado, SAP o atención a clientes, esas palabras deben aparecer tal cual en tu CV, siempre que correspondan a tu experiencia real.</li>
+              </ol>
+              <p>
+                Antes de enviarlo, haz la prueba final: abre el PDF, selecciona todo el texto y cópialo en un documento en blanco. Si se lee ordenado y completo, tu CV está listo para postularte.
+              </p>
+            </section>
+
+            {/* 7. Ejemplo antes y después */}
+            <section className="space-y-4 border-t border-border/50 pt-6">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
+                7. Ejemplo antes y después
+              </h2>
+              <p>
+                La diferencia entre un CV débil y uno profesional no es la experiencia, sino cómo se cuenta. Mira el mismo perfil redactado de dos formas:
+              </p>
+              <div className="space-y-3">
+                <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-xs">
+                  <span className="font-bold text-destructive uppercase tracking-wide">❌ Antes:</span>
+                  <p className="mt-1 text-muted-foreground italic">
+                    “Responsable de las ventas y de atender a los clientes en la tienda.”
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3.5 text-xs">
+                  <span className="font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">✅ Después:</span>
+                  <p className="mt-1 text-foreground font-medium">
+                    “Ejecutiva de ventas en tienda departamental en Guadalajara (2022–2025): incrementé las ventas mensuales 18% en un año al reorganizar la exhibición y dar seguimiento a 60 clientes frecuentes, y fui la vendedora con más ventas del trimestre en dos ocasiones.”
+                  </p>
+                </div>
+              </div>
+              <p>
+                El segundo ejemplo funciona porque nombra el puesto, el lugar, el periodo y un resultado con cifras. Aplica la misma transformación a cada viñeta de tu experiencia antes de enviar tu CV: verbo de acción, qué hiciste y qué se logró con ello.
+              </p>
+            </section>
+
+            {/* Preguntas frecuentes */}
+            <section className="space-y-6 border-t border-border/50 pt-6">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+                <HelpCircle className="h-6 w-6 text-primary" /> Preguntas frecuentes sobre cómo hacer un CV
+              </h2>
+
+              <Accordion type="single" collapsible className="w-full space-y-3">
+                <AccordionItem value="item-1" className="border border-border rounded-2xl px-5 bg-card">
+                  <AccordionTrigger className="text-sm sm:text-base font-semibold text-left">
+                    ¿Cuántas páginas debe tener mi CV?
+                  </AccordionTrigger>
+                  <AccordionContent className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    Una página es suficiente para la mayoría de los perfiles. Solo considera dos páginas si tienes más de 10 años de experiencia, varios puestos relevantes o un perfil directivo, y aun así prioriza lo más reciente y lo más relacionado con la vacante a la que te postulas.
+                  </AccordionContent>
+                </AccordionItem>
+
+                <AccordionItem value="item-2" className="border border-border rounded-2xl px-5 bg-card">
+                  <AccordionTrigger className="text-sm sm:text-base font-semibold text-left">
+                    ¿Debo incluir foto?
+                  </AccordionTrigger>
+                  <AccordionContent className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    En México la foto no es obligatoria y no mejora tus posibilidades de ser contratado. Si la vacante la pide de forma explícita, usa una foto profesional reciente, de frente y con fondo neutro; nunca selfies ni fotos recortadas de eventos sociales. Ten en cuenta además que la foto puede desordenar el archivo al pasar por un filtro ATS.
+                  </AccordionContent>
+                </AccordionItem>
+
+                <AccordionItem value="item-3" className="border border-border rounded-2xl px-5 bg-card">
+                  <AccordionTrigger className="text-sm sm:text-base font-semibold text-left">
+                    ¿Debo poner mi CURP o RFC?
+                  </AccordionTrigger>
+                  <AccordionContent className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    No. Ni la CURP ni el RFC deben aparecer en tu CV: solo se solicitan cuando ya estás en proceso de contratación o al firmar contrato. Publicarlos en un documento que circula por portales de empleo y correos te expone al robo de identidad.
+                  </AccordionContent>
+                </AccordionItem>
+
+                <AccordionItem value="item-4" className="border border-border rounded-2xl px-5 bg-card">
+                  <AccordionTrigger className="text-sm sm:text-base font-semibold text-left">
+                    ¿Qué hago si no tengo experiencia?
+                  </AccordionTrigger>
+                  <AccordionContent className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    Enfócate en lo que sí tienes: prácticas profesionales, servicio social, proyectos escolares, voluntariado y cursos con proyecto final. Crea una sección de “Proyectos” donde describas qué hiciste y qué resultado obtuviste, y destaca las habilidades transferibles que aplican al puesto, como organización, atención a personas o manejo de herramientas digitales.
+                  </AccordionContent>
+                </AccordionItem>
+
+                <AccordionItem value="item-5" className="border border-border rounded-2xl px-5 bg-card">
+                  <AccordionTrigger className="text-sm sm:text-base font-semibold text-left">
+                    ¿PDF o Word?
+                  </AccordionTrigger>
+                  <AccordionContent className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    Envía tu CV en PDF con texto seleccionable en la mayoría de los casos: conserva el diseño y es el formato que mejor leen los filtros ATS. Usa Word (.docx) solo si la vacante lo pide explícitamente, y en ese caso evita también las tablas y las columnas.
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            </section>
             {/* Bottom CTA Card */}
             <div className="rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/10 via-background to-secondary/30 p-8 text-center space-y-4 shadow-sm">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">

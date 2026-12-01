@@ -33,6 +33,7 @@ Devuelve:
 - strengths: 3-5 fortalezas del CV.
 - improvements: 3-6 mejoras concretas y accionables.
 - missingKeywords: palabras clave importantes que faltan${data.jobDescription ? " según el puesto" : ""}.
+REGLA ESTRICTA para missingKeywords (FIX-18): usa ÚNICAMENTE términos que aparecen literalmente en la descripción del puesto pegada. No inventes ni añadas términos genéricos que no estén en la vacante. Si no se pegó descripción del puesto, devuelve missingKeywords como lista vacía.
 Responde todo en español de México.
 
 Responde ÚNICAMENTE con un objeto JSON válido (sin markdown, sin explicaciones) con esta forma exacta:
@@ -129,6 +130,11 @@ ${data.jobDescription ? `VACANTE OBJETIVO:\n${data.jobDescription.slice(0, 2000)
 TEXTO DEL CURRÍCULUM (${wordCount} palabras):
 ${rawText}
 
+REGLAS ESTRICTAS (FIX-18, no las rompas):
+- En "matchedKeywords" y "missingKeywords" usa ÚNICAMENTE términos que aparecen literalmente en la VACANTE OBJETIVO (palabras o frases de 2-3 palabras tal como están escritas ahí). No inventes ni añadas términos genéricos (por ejemplo Google Analytics, Facebook Ads, Instagram Ads, ROI, KPI, automatización de marketing) que no aparezcan en la vacante.
+- Si no se pegó vacante, "missingKeywords" debe ser una lista vacía.
+- No puntúes por encima de 30 si el currículum no tiene secciones reconocibles ni palabras clave de la vacante.
+
 Debes responder ÚNICAMENTE con un JSON válido estricto (sin código markdown ni texto adicional) con esta estructura exacta:
 {
   "score": 82,
@@ -180,7 +186,35 @@ Debes responder ÚNICAMENTE con un JSON válido estricto (sin código markdown n
 
       const parsed = PublicAtsSchema.safeParse(extractJson(text));
       if (parsed.success) {
-        return parsed.data as PublicAtsResponse;
+        // FIX-18: never trust the model's keyword lists at face value — keep
+        // only terms that actually appear in the pasted vacancy, and cap the
+        // score of a CV with no matched vacancy keywords and at most one
+        // recognised section (same rule as the heuristic fallback below).
+        const result = parsed.data as PublicAtsResponse;
+        const vacancyTerms = data.jobDescription.trim()
+          ? extractVacancyTerms(data.jobDescription)
+          : [];
+        if (data.jobDescription.trim()) {
+          result.missingKeywords = filterKeywordsToVacancy(result.missingKeywords, vacancyTerms);
+          result.matchedKeywords = filterKeywordsToVacancy(result.matchedKeywords, vacancyTerms);
+        } else {
+          result.missingKeywords = [];
+        }
+        const sections = detectResumeSections(data.resumeText);
+        const sectionsFound =
+          (sections.hasEmail && sections.hasPhone ? 1 : 0) +
+          (sections.hasSummary ? 1 : 0) +
+          (sections.hasExperience ? 1 : 0) +
+          (sections.hasEducation ? 1 : 0) +
+          (sections.hasSkills ? 1 : 0) +
+          (sections.hasLanguages ? 1 : 0);
+        if (result.matchedKeywords.length === 0 && sectionsFound <= 1 && result.score > 30) {
+          result.score = 30;
+          const capped = gradeForScore(result.score);
+          result.grade = capped.grade;
+          result.verdict = capped.verdict;
+        }
+        return result;
       }
     } catch {
       // If AI model fails or deepseek is down, seamlessly run the advanced algorithmic heuristic audit
@@ -189,19 +223,146 @@ Debes responder ÚNICAMENTE con un JSON válido estricto (sin código markdown n
     return runHeuristicAtsAudit(data.resumeText, data.jobDescription, wordCount, readingTime);
   });
 
+// FIX-18 helpers — shared by the AI branch above and the heuristic fallback.
+
+function gradeForScore(score: number): { grade: PublicAtsResponse["grade"]; verdict: string } {
+  if (score >= 90) return { grade: "A+", verdict: "Excelente Compatibilidad ATS" };
+  if (score >= 80) return { grade: "A", verdict: "Alta Compatibilidad ATS" };
+  if (score >= 65) return { grade: "B", verdict: "Compatibilidad Aceptable" };
+  if (score >= 50) return { grade: "C", verdict: "Requiere Optimizaciones Clave" };
+  return { grade: "D", verdict: "Alto Riesgo de Descarte en ATS" };
+}
+
+// Words that can never be a keyword suggestion: Spanish function words plus
+// vacancy boilerplate and the heading labels themselves ("vacante", "puesto"...).
+const VACANCY_STOPWORDS = new Set([
+  "para", "como", "sobre", "entre", "desde", "hasta", "hacer", "estar", "tener",
+  "donde", "quien", "porque", "cuando", "nuestro", "nuestra", "nuestros", "nuestras",
+  "este", "esta", "estos", "estas", "eso", "esa", "ellos", "ellas", "nosotros",
+  "nosotras", "también", "además", "cada", "todos", "todas", "otro", "otra",
+  "otros", "otras", "mismo", "misma", "puede", "pueden", "debe", "deben", "será",
+  "serán", "con", "por", "sin", "sus", "los", "las", "del", "una", "uno", "unos",
+  "unas", "son", "es", "se", "su", "al", "lo", "le", "les", "y", "o", "en", "de",
+  "a", "que", "el", "la", "un", "nos", "te", "me", "si", "no", "más", "muy", "ya",
+  "bien", "así", "ser", "está", "están", "fue", "han", "hemos",
+  // Vacancy boilerplate / heading labels — never keywords.
+  "vacante", "puesto", "oferta", "empleo", "empresa", "buscamos", "ofrecemos",
+  "requisitos", "requerimientos", "responsabilidades", "funciones", "beneficios",
+  "prestaciones", "horario", "salario", "sueldo", "ubicación", "ubicacion",
+  "experiencia", "años", "nivel", "área", "area", "equipo", "trabajo", "candidato",
+  "candidata", "persona", "personas", "favor", "enviar", "postular", "aplicar",
+  "fecha", "inicio", "jornada", "contrato", "tiempo", "completo", "medio",
+  "conocimientos", "conocimiento", "habilidades", "habilidad", "capacidad",
+  "dominio", "título", "titulo", "rol", "posición", "posicion",
+]);
+
+// Strip a leading "Vacante: ..." / "Puesto: ..." heading label (keeping the
+// job title itself) so the label word can never surface as a "+Vacante" suggestion.
+function stripVacancyHeading(text: string): string {
+  const lines = text.split(/\r?\n/);
+  if (lines.length > 0) {
+    lines[0] = lines[0].replace(
+      /^\s*(vacante|puesto|oferta|empleo|título|titulo|rol|posición|posicion|job title)\s*[:\-–—]\s*/i,
+      ""
+    );
+  }
+  return lines.join("\n");
+}
+
+// Terms actually present in the pasted vacancy: two-word phrases first
+// ("meta ads", "inglés avanzado"), then single content words. Nothing here
+// comes from a generic list.
+function extractVacancyTerms(jobDescription: string): string[] {
+  const segments = stripVacancyHeading(jobDescription).split(/[\n,;•·()]+/);
+  const terms: string[] = [];
+  const seen = new Set<string>();
+  const push = (t: string) => {
+    if (t && !seen.has(t)) {
+      seen.add(t);
+      terms.push(t);
+    }
+  };
+  for (const segment of segments) {
+    const words = segment
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+    for (let i = 0; i + 1 < words.length; i++) {
+      const a = words[i];
+      const b = words[i + 1];
+      if (a.length >= 3 && b.length >= 3 && !VACANCY_STOPWORDS.has(a) && !VACANCY_STOPWORDS.has(b)) {
+        push(`${a} ${b}`);
+      }
+    }
+    for (const w of words) {
+      if (w.length >= 3 && !VACANCY_STOPWORDS.has(w) && !/^\d+$/.test(w)) push(w);
+    }
+  }
+  return terms.slice(0, 16);
+}
+
+// Keep only keywords that appear (verbatim, or as part of a vacancy term) in
+// the pasted vacancy. With no vacancy terms, nothing survives. Matching is
+// exact, or multi-word phrase containment with word boundaries — a lone
+// vacancy word like "ads" must NOT bless a hallucinated "Facebook Ads".
+function filterKeywordsToVacancy(keywords: string[], vacancyTerms: string[]): string[] {
+  const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const containsPhrase = (hay: string, needle: string) =>
+    new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(needle)}(?![\\p{L}\\p{N}])`, "u").test(hay);
+  return keywords.filter((kw) => {
+    const k = kw.toLowerCase().trim();
+    if (!k) return false;
+    return vacancyTerms.some((t) => {
+      if (t === k) return true;
+      if (k.includes(" ") && t.includes(" ")) {
+        return containsPhrase(t, k) || containsPhrase(k, t);
+      }
+      return false;
+    });
+  });
+}
+
+function detectResumeSections(resumeText: string) {
+  const lower = resumeText.toLowerCase();
+  return {
+    lower,
+    hasEmail: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(resumeText),
+    hasPhone: /(?:\+?52\s?)?(?:\(?\d{2,3}\)?[\s.-]?)?\d{3,4}[\s.-]?\d{4}/.test(resumeText),
+    hasLocation: /(?:ciudad de méxico|cdmx|estado de méxico|edomex|monterrey|guadalajara|puebla|querétaro|mérida|tijuana|león|toluca|méxico|mexico)/i.test(resumeText),
+    hasLinkedIn: /linkedin\.com\/in\/|github\.com\/|portfolio|behance/i.test(resumeText),
+    hasSummary: /(?:resumen\s+profesional|perfil\s+profesional|extracto|acerca\s+de\s+mí|perfil\s+laboral|sobre\s+mí)/i.test(lower),
+    hasExperience: /(?:experiencia\s+laboral|experiencia\s+profesional|trayectoria|historial\s+laboral)/i.test(lower),
+    hasDates: /(?:20\d{2}|19\d{2}|presente|actualidad|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i.test(lower),
+    hasEducation: /(?:educación|formación\s+académica|estudios|licenciatura|ingeniería|maestría|universidad|instituto|bachillerato)/i.test(lower),
+    hasCedula: /(?:cédula\s+profesional|titulado|en\s+trámite|pasante|cédula)/i.test(lower),
+    hasSkills: /(?:habilidades|competencias|aptitudes|skills|tecnologías|herramientas|software)/i.test(lower),
+    hasLanguages: /(?:idiomas|inglés|español|francés|alemán|b1|b2|c1|c2|avanzado|intermedio|toefl|toeic)/i.test(lower),
+  };
+}
+
 function runHeuristicAtsAudit(
   resumeText: string,
   jobDescription: string,
   wordCount: number,
   readingTime: number
 ): PublicAtsResponse {
-  const lower = resumeText.toLowerCase();
+  const {
+    lower,
+    hasEmail,
+    hasPhone,
+    hasLocation,
+    hasLinkedIn,
+    hasSummary,
+    hasExperience,
+    hasDates,
+    hasEducation,
+    hasCedula,
+    hasSkills,
+    hasLanguages,
+  } = detectResumeSections(resumeText);
 
   // 1. Audit Contact Info
-  const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(resumeText);
-  const hasPhone = /(?:\+?52\s?)?(?:\(?\d{2,3}\)?[\s.-]?)?\d{3,4}[\s.-]?\d{4}/.test(resumeText);
-  const hasLocation = /(?:ciudad de méxico|cdmx|estado de méxico|edomex|monterrey|guadalajara|puebla|querétaro|mérida|tijuana|león|toluca|méxico|mexico)/i.test(resumeText);
-  const hasLinkedIn = /linkedin\.com\/in\/|github\.com\/|portfolio|behance/i.test(resumeText);
 
   let contactStatus: "pass" | "warning" | "fail" = "pass";
   let contactMsg = "Datos de contacto completos para reclutadores en México.";
@@ -217,15 +378,12 @@ function runHeuristicAtsAudit(
   }
 
   // 2. Audit Profile / Summary
-  const hasSummary = /(?:resumen\s+profesional|perfil\s+profesional|extracto|acerca\s+de\s+mí|perfil\s+laboral|sobre\s+mí)/i.test(lower);
   const summaryStatus: "pass" | "warning" | "fail" = hasSummary ? "pass" : "warning";
   const summaryMsg = hasSummary
     ? "Perfil profesional con propuesta de valor detectado."
     : "Recomendado agregar un Resumen Profesional de 3-4 líneas al inicio.";
 
   // 3. Audit Experience
-  const hasExperience = /(?:experiencia\s+laboral|experiencia\s+profesional|trayectoria|historial\s+laboral)/i.test(lower);
-  const hasDates = /(?:20\d{2}|19\d{2}|presente|actualidad|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i.test(lower);
   let expStatus: "pass" | "warning" | "fail" = "pass";
   let expMsg = "Sección de experiencia laboral con fechas estructurada correctamente.";
   if (!hasExperience) {
@@ -237,8 +395,6 @@ function runHeuristicAtsAudit(
   }
 
   // 4. Audit Education
-  const hasEducation = /(?:educación|formación\s+académica|estudios|licenciatura|ingeniería|maestría|universidad|instituto|bachillerato)/i.test(lower);
-  const hasCedula = /(?:cédula\s+profesional|titulado|en\s+trámite|pasante|cédula)/i.test(lower);
   let eduStatus: "pass" | "warning" | "fail" = "pass";
   let eduMsg = "Grado académico e institución detectados.";
   if (!hasEducation) {
@@ -250,14 +406,12 @@ function runHeuristicAtsAudit(
   }
 
   // 5. Audit Skills
-  const hasSkills = /(?:habilidades|competencias|aptitudes|skills|tecnologías|herramientas|software)/i.test(lower);
   const skillStatus: "pass" | "warning" | "fail" = hasSkills ? "pass" : "warning";
   const skillMsg = hasSkills
     ? "Sección de habilidades técnicas y blandas identificada."
     : "Añade una sección titulada 'Habilidades Técnicas' para indexar palabras clave.";
 
   // 6. Audit Languages & Certifications
-  const hasLanguages = /(?:idiomas|inglés|español|francés|alemán|b1|b2|c1|c2|avanzado|intermedio|toefl|toeic)/i.test(lower);
   const langStatus: "pass" | "warning" | "fail" = hasLanguages ? "pass" : "warning";
   const langMsg = hasLanguages
     ? "Nivel de idiomas o certificaciones identificadas."
@@ -277,91 +431,72 @@ function runHeuristicAtsAudit(
   const metricsMatches = resumeText.match(metricRegex) || [];
   const detectedMetrics = Array.from(new Set(metricsMatches)).slice(0, 6);
 
-  // Keyword extraction & matching
-  const commonHardSkills = [
-    "Excel", "SAP", "ERP", "CRM", "Power BI", "Python", "SQL", "Scrum",
-    "KPIs", "Lean Manufacturing", "Gestión de Proyectos", "Ventas B2B",
-    "Atención al Cliente", "Facturación 4.0", "SAT", "NOM", "Inglés"
-  ];
-
+  // Keyword extraction & matching — FIX-18: suggestions come ONLY from terms
+  // actually present in the pasted vacancy (heading label stripped, stopwords
+  // removed). No generic hard-skill list is merged in, so a term can only be
+  // suggested if the vacancy itself asks for it.
+  const vacancyTerms = jobDescription.trim() ? extractVacancyTerms(jobDescription) : [];
   const matchedKeywords: string[] = [];
   const missingKeywords: string[] = [];
-
-  for (const skill of commonHardSkills) {
-    if (new RegExp(`\\b${skill}\\b`, "i").test(resumeText)) {
-      matchedKeywords.push(skill);
-    } else if (missingKeywords.length < 5) {
-      missingKeywords.push(skill);
+  for (const term of vacancyTerms) {
+    const display = term
+      .split(" ")
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+    if (lower.includes(term)) {
+      matchedKeywords.push(display);
+    } else {
+      missingKeywords.push(display);
     }
   }
 
-  // If job description is provided, extract keywords from it
-  if (jobDescription.trim()) {
-    const jobWords = jobDescription
-      .replace(/[^\w\sáéíóúüñ]/gi, " ")
-      .split(/\s+/)
-      .filter((w) => w.length > 4 && !/^(para|como|sobre|entre|desde|hasta|hacer|estar|tener|donde|quien)$/i.test(w));
-    
-    const uniqueJobTerms = Array.from(new Set(jobWords.map((w) => w.toLowerCase())));
-    for (const term of uniqueJobTerms.slice(0, 8)) {
-      const proper = term.charAt(0).toUpperCase() + term.slice(1);
-      if (lower.includes(term)) {
-        if (!matchedKeywords.includes(proper)) matchedKeywords.unshift(proper);
-      } else {
-        if (!missingKeywords.includes(proper) && missingKeywords.length < 6) {
-          missingKeywords.unshift(proper);
-        }
-      }
-    }
-  }
-
-  // Calculate Category Scores
+  // Calculate Category Scores — FIX-18: no generous floors. A CV with no
+  // evidence in a category scores near 0 in it, so an (almost) empty CV can
+  // no longer reach 52/100 on floors alone.
   // 1. Structure (0-100)
-  let structureScore = 55;
-  if (hasEmail) structureScore += 10;
-  if (hasPhone) structureScore += 10;
-  if (hasExperience) structureScore += 10;
-  if (hasEducation) structureScore += 8;
-  if (hasSummary) structureScore += 7;
+  let structureScore = 0;
+  if (hasEmail) structureScore += 20;
+  if (hasPhone) structureScore += 20;
+  if (hasExperience) structureScore += 25;
+  if (hasEducation) structureScore += 20;
+  if (hasSummary) structureScore += 15;
   structureScore = Math.min(100, structureScore);
 
-  // 2. Keywords (0-100)
-  let keywordsScore = 50 + Math.min(45, matchedKeywords.length * 8);
+  // 2. Keywords (0-100): share of vacancy terms found in the CV. Neutral 50
+  // only when no vacancy was pasted (nothing to match against).
+  let keywordsScore = 50;
+  if (vacancyTerms.length > 0) {
+    keywordsScore = Math.round((matchedKeywords.length / vacancyTerms.length) * 100);
+  }
 
   // 3. Impact (0-100)
-  let impactScore = 45;
-  impactScore += Math.min(30, detectedVerbs.length * 7);
-  impactScore += Math.min(25, detectedMetrics.length * 8);
+  let impactScore = Math.min(40, detectedVerbs.length * 8) + Math.min(60, detectedMetrics.length * 15);
   impactScore = Math.min(100, impactScore);
 
   // 4. Formatting (0-100)
-  let formattingScore = 75;
-  if (wordCount >= 250 && wordCount <= 900) formattingScore += 20;
-  else if (wordCount < 200) formattingScore -= 15;
-  formattingScore = Math.max(40, Math.min(98, formattingScore));
+  let formattingScore = 70;
+  if (wordCount >= 250 && wordCount <= 900) formattingScore = 95;
+  else if (wordCount < 200) formattingScore = 40;
+  formattingScore = Math.max(0, Math.min(98, formattingScore));
 
-  const overallScore = Math.round(
+  let overallScore = Math.round(
     structureScore * 0.35 + keywordsScore * 0.25 + impactScore * 0.25 + formattingScore * 0.15
   );
 
-  let grade: "A+" | "A" | "B" | "C" | "D" = "B";
-  let verdict = "Compatibilidad Aceptable";
-  if (overallScore >= 90) {
-    grade = "A+";
-    verdict = "Excelente Compatibilidad ATS";
-  } else if (overallScore >= 80) {
-    grade = "A";
-    verdict = "Alta Compatibilidad ATS";
-  } else if (overallScore >= 65) {
-    grade = "B";
-    verdict = "Compatibilidad Aceptable";
-  } else if (overallScore >= 50) {
-    grade = "C";
-    verdict = "Requiere Optimizaciones Clave";
-  } else {
-    grade = "D";
-    verdict = "Alto Riesgo de Descarte en ATS";
+  // FIX-18 empty-CV cap: zero matched vacancy keywords AND at most one
+  // recognised section => total capped at 30/100.
+  const sectionsFound =
+    (hasEmail && hasPhone ? 1 : 0) +
+    (hasSummary ? 1 : 0) +
+    (hasExperience ? 1 : 0) +
+    (hasEducation ? 1 : 0) +
+    (hasSkills ? 1 : 0) +
+    (hasLanguages ? 1 : 0);
+  if (matchedKeywords.length === 0 && sectionsFound <= 1) {
+    overallScore = Math.min(overallScore, 30);
   }
+
+  const { grade, verdict } = gradeForScore(overallScore);
 
   const strengths: string[] = [];
   const improvements: string[] = [];
@@ -371,7 +506,6 @@ function runHeuristicAtsAudit(
   if (hasExperience) strengths.push("Historial laboral claramente delimitado con puestos y responsabilidades.");
   if (detectedMetrics.length > 0) strengths.push(`Presencia de ${detectedMetrics.length} métricas cuantitativas que comprueban impacto.`);
   if (detectedVerbs.length >= 2) strengths.push("Uso de verbos de acción dinámicos en las funciones laborales.");
-  if (strengths.length < 2) strengths.push("Longitud y estructura de texto plano fácilmente procesable.");
 
   if (!hasSummary) {
     improvements.push("Agrega un Resumen Profesional de 3 líneas destacando tu propuesta de valor y años de experiencia.");
@@ -392,11 +526,22 @@ function runHeuristicAtsAudit(
     criticalFixes.push("Asegura que tu exportación final mantenga texto seleccionable sin capas complejas.");
   }
 
+  // FIX-18: summary now reflects the actual score band instead of always
+  // claiming a "estructura sólida".
+  const summary =
+    overallScore >= 80
+      ? `Tu currículum obtuvo ${overallScore}/100 en compatibilidad con sistemas ATS en México. Tiene una estructura sólida y buena afinidad con la vacante.`
+      : overallScore >= 65
+        ? `Tu currículum obtuvo ${overallScore}/100 en compatibilidad con sistemas ATS en México. Es aceptable, pero le faltan palabras clave de la vacante y/o métricas de impacto.`
+        : overallScore >= 50
+          ? `Tu currículum obtuvo ${overallScore}/100 en compatibilidad con sistemas ATS en México. Requiere optimizaciones clave: secciones, palabras clave de la vacante y métricas.`
+          : `Tu currículum obtuvo ${overallScore}/100 en compatibilidad con sistemas ATS en México. Tiene alto riesgo de descarte en ATS: faltan secciones básicas, palabras clave de la vacante y resultados medibles.`;
+
   return {
     score: overallScore,
     grade,
     verdict,
-    summary: `Tu currículum obtuvo ${overallScore}/100 en compatibilidad con sistemas ATS en México. Cuenta con una estructura sólida pero tiene margen para elevar su afinidad integrando más palabras clave y métricas de impacto.`,
+    summary,
     categories: {
       structure: structureScore,
       keywords: keywordsScore,
@@ -415,7 +560,7 @@ function runHeuristicAtsAudit(
     improvements,
     matchedKeywords: matchedKeywords.slice(0, 8),
     missingKeywords: missingKeywords.slice(0, 6),
-    actionVerbsDetected: detectedVerbs.length ? detectedVerbs : ["Coordiné", "Gestioné"],
+    actionVerbsDetected: detectedVerbs,
     metricsDetected: detectedMetrics,
     criticalFixes,
     wordCount,

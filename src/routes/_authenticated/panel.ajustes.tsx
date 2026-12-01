@@ -62,16 +62,53 @@ function AjustesPage() {
   const [privacy, setPrivacy] = useState({ profile: true, analytics: true });
   const [pw, setPw] = useState({ next: "", confirm: "" });
   const [savingPw, setSavingPw] = useState(false);
+  const [savingPrefs, setSavingPrefs] = useState(false);
+  const [savingLang, setSavingLang] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   async function updatePassword() {
     if (pw.next.length < 6) return toast.error(t("settings.password.new") + " ≥ 6");
-    if (pw.next !== pw.confirm) return toast.error(lang === "es" ? "Las contraseñas no coinciden" : "Passwords do not match");
+    if (pw.next !== pw.confirm) return toast.error(t("settings.password.mismatch"));
     setSavingPw(true);
     const { error } = await supabase.auth.updateUser({ password: pw.next });
     setSavingPw(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(t("settings.password.updateError"));
     setPw({ next: "", confirm: "" });
+    toast.success(t("common.saved"));
+  }
+
+  async function savePrefs() {
+    setSavingPrefs(true);
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) {
+      setSavingPrefs(false);
+      return toast.error(t("prefs.saveError"));
+    }
+    const { error } = await supabase.from("profiles").update({
+      resume_lang: prefs.resumeLang,
+      ai_output_lang: prefs.aiOutputLang,
+      date_format: prefs.dateFormat,
+      number_format: prefs.numberFormat,
+      timezone: prefs.timezone,
+      currency: prefs.currency,
+    }).eq("id", auth.user.id);
+    setSavingPrefs(false);
+    if (error) return toast.error(t("prefs.saveError"));
+    toast.success(t("common.saved"));
+  }
+
+  async function saveLang() {
+    setSavingLang(true);
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) {
+      setSavingLang(false);
+      return toast.error(t("prefs.saveError"));
+    }
+    const { error } = await supabase.from("profiles").update({
+      dashboard_lang: lang,
+    }).eq("id", auth.user.id);
+    setSavingLang(false);
+    if (error) return toast.error(t("prefs.saveError"));
     toast.success(t("common.saved"));
   }
 
@@ -81,10 +118,10 @@ function AjustesPage() {
       const { deleteMyAccount } = await import("@/lib/account.functions");
       await deleteMyAccount();
       await supabase.auth.signOut();
-      toast.success(lang === "es" ? "Cuenta eliminada" : "Account deleted");
+      toast.success(t("settings.account.deleted"));
       navigate({ to: "/" });
     } catch {
-      toast.error(lang === "es" ? "No se pudo eliminar la cuenta" : "Could not delete the account");
+      toast.error(t("settings.account.deleteError"));
     } finally {
       setDeleting(false);
     }
@@ -113,6 +150,10 @@ function AjustesPage() {
             </SelectContent>
           </Select>
         </Row>
+        <Button onClick={saveLang} disabled={savingLang}>
+          {savingLang && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {t("common.save")}
+        </Button>
       </Card>
 
       <Card icon={Languages} title={t("prefs.title")} desc={t("prefs.desc")}>
@@ -179,6 +220,10 @@ function AjustesPage() {
             </SelectContent>
           </Select>
         </Row>
+        <Button onClick={savePrefs} disabled={savingPrefs}>
+          {savingPrefs && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {t("common.save")}
+        </Button>
       </Card>
 
       <Card icon={Palette} title={t("settings.theme")} desc={t("settings.theme.desc")}>
