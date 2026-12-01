@@ -200,6 +200,7 @@ const en = {
   "prefs.timezone": "Time zone",
   "prefs.currency": "Currency",
   "prefs.bilingual": "Bilingual",
+  "prefs.saveError": "Could not save preferences",
 
   // Landing — hero extras
   "home.hero.stat1": "Artificial Intelligence",
