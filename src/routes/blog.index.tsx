@@ -145,6 +145,20 @@ function computeReadingMinutes(content: string | null | undefined): number {
   return Math.max(1, Math.round(wordCount / 200));
 }
 
+// Known listing read times for the 4 hardcoded guides. Their full content
+// lives in JSX (blog.$slug.tsx), while their blog_posts rows hold only
+// short/summary content — computing from the DB content gives wrong times
+// (Ejemplos 1 min, ATS 7, Carta 8). The article pages for these guides use
+// hardcoded badges too (11/17/11/7 in blog.$slug.tsx); the listing keeps
+// its established values (Guía 12, Ejemplos 17, ATS 11, Carta 7). Only
+// DB-only posts (Canva, Zety, Word, sin-experiencia) get a computed time.
+const KNOWN_READ_TIMES: Record<string, string> = {
+  "como-hacer-un-curriculum-vitae-mexico": "12 min de lectura",
+  "10-ejemplos-de-curriculum-vitae-para-diferentes-trabajos": "17 min de lectura",
+  "que-es-un-curriculum-ats-como-hacer-cv-compatible": "11 min de lectura",
+  "errores-carta-presentacion": "7 min de lectura",
+};
+
 // Same query the old client-side useEffect ran, now server-side: every
 // published DB post first (newest first), then any hardcoded guide that is
 // not in the DB yet. DEFAULT_POSTS is only the fallback when the query fails.
@@ -166,7 +180,7 @@ async function loadBlogPosts(): Promise<BlogPostItem[]> {
       category: p.category,
       author: p.author,
       published_at: p.published_at,
-      read_time: `${computeReadingMinutes(p.content)} min de lectura`,
+      read_time: KNOWN_READ_TIMES[p.slug] ?? `${computeReadingMinutes(p.content)} min de lectura`,
     }));
     return [...dbPosts, ...missingDefaults];
   } catch {
