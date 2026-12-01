@@ -25,6 +25,7 @@ import { TextField, AreaField, ArrayEditor, TagEditor } from "@/components/resum
 import { AiProvider, AiField, AiSuggestButton, type ResumeAiContext } from "@/components/resume/ai-field";
 import { useSettings } from "@/lib/settings";
 import { exportToPdf, exportToDocx } from "@/lib/cv-export";
+import { logPdfGeneration } from "@/lib/pdf-tracking";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getStaticCityBySlug, getStaticCities } from "@/lib/cities-data";
 import { localizeResumeDoc } from "@/lib/cities-helper";
@@ -306,6 +307,19 @@ function EditorPage() {
                 const { data: userData } = await supabase.auth.getUser();
                 const userId = userData.user?.id || "anonymous";
                 const fileName = `${state.title.replace(/[^a-zA-Z0-9.-]/g, "_")}.pdf`;
+
+                // Track the generation for the admin report (/admin/pdfs).
+                // Fire-and-forget: logging never blocks the download.
+                if (userData.user?.id) {
+                  void logPdfGeneration(supabase, {
+                    userId: userData.user.id,
+                    userEmail: userData.user.email ?? null,
+                    cvId: id,
+                    cvTitle: state.title,
+                    templateId: state.template,
+                    templateName: getTemplate(state.template)?.name ?? state.template,
+                  });
+                }
 
                 try {
                   const { uploadUrl, storagePath, fileId } = await getUploadUrlFn({
