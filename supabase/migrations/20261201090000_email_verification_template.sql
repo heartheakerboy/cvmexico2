@@ -9,8 +9,10 @@
 
 DELETE FROM email_templates WHERE slug = 'email-verification';
 
-INSERT INTO email_templates (slug, subject, body, active)
+-- NOTE: "name" is NOT NULL with no default, so it must be included in the INSERT.
+INSERT INTO email_templates (name, slug, subject, body, active)
 VALUES (
+  'Verificación de correo electrónico',
   'email-verification',
   'Confirma tu correo electrónico en CVAI',
   $cvai_email_body$<div style="background-color: #eef2f7; padding: 32px 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
