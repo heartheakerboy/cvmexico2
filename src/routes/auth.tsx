@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useSettings } from "@/lib/settings";
 import { getMetaTranslation } from "@/lib/i18n/config";
 import { useAuth } from "@/hooks/use-auth";
-import { requestPasswordReset } from "@/lib/smtp.functions";
+import { requestPasswordReset, resendVerificationEmail } from "@/lib/smtp.functions";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -57,7 +57,7 @@ function AuthPage() {
             </TabsList>
 
             <TabsContent value="registro" className="mt-6">
-              <AuthForm cta={t("auth.registerCta")} showName />
+              <AuthForm cta={t("auth.registerCta")} showName onGoToLogin={() => setTab("login")} />
             </TabsContent>
             <TabsContent value="login" className="mt-6">
               <AuthForm
@@ -88,10 +88,12 @@ function AuthForm({
   cta,
   showName,
   onForgotPassword,
+  onGoToLogin,
 }: {
   cta: string;
   showName?: boolean;
   onForgotPassword?: () => void;
+  onGoToLogin?: () => void;
 }) {
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -99,7 +101,33 @@ function AuthForm({
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [pendingVerification, setPendingVerification] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const { t } = useSettings();
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
+
+  async function sendVerification(targetEmail: string, opts?: { silentSuccess?: boolean }) {
+    setResending(true);
+    try {
+      const res = await resendVerificationEmail({ data: { email: targetEmail } });
+      if (res?.success || res?.ok) {
+        if (!opts?.silentSuccess) toast.success(t("auth.resendVerificationSent"));
+        setResendCooldown(60);
+      } else {
+        toast.error(t("auth.resendVerificationError"));
+      }
+    } catch (err: any) {
+      toast.error(err?.message || t("auth.resendVerificationError"));
+    } finally {
+      setResending(false);
+    }
+  }
 
   async function handleGoogle() {
     setGoogleLoading(true);
@@ -122,7 +150,7 @@ function AuthForm({
     setLoading(true);
     try {
       if (showName) {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -131,15 +159,39 @@ function AuthForm({
           },
         });
         if (error) throw error;
-        toast.success(t("auth.registerSuccess"));
-        navigate({ to: "/panel" });
+        if (data.session) {
+          // Email confirmation is off: the user is signed in immediately.
+          toast.success(t("auth.registerSuccess"));
+          navigate({ to: "/panel" });
+          return;
+        }
+        const identities = (data.user as any)?.identities;
+        if (Array.isArray(identities) && identities.length === 0) {
+          // Obfuscated response: this address already has a confirmed account.
+          toast.error(t("auth.alreadyRegisteredError"));
+          onGoToLogin?.();
+          return;
+        }
+        // Confirmation required: no session yet. Show the check-email screen
+        // and send the verification email through CVAI's own SMTP right away
+        // (Supabase's built-in mailer is not delivering for this project).
+        setPendingVerification(email);
+        await sendVerification(email, { silentSuccess: true });
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         navigate({ to: "/panel" });
       }
-    } catch (err) {
+    } catch (err: any) {
       const msg = err instanceof Error ? err.message : t("auth.authError");
+      const code = typeof err?.code === "string" ? err.code : "";
+      if (!showName && (code === "email_not_confirmed" || msg.includes("Email not confirmed"))) {
+        // Account exists but the email was never confirmed: offer the
+        // verification email instead of a dead-end error.
+        toast.error(t("auth.emailNotConfirmed"));
+        setPendingVerification(email);
+        return;
+      }
       toast.error(
         msg.includes("Invalid login")
           ? t("auth.loginError")
@@ -150,6 +202,58 @@ function AuthForm({
     } finally {
       setLoading(false);
     }
+  }
+
+  if (pendingVerification) {
+    return (
+      <div className="text-center py-2 space-y-4">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Mail className="h-6 w-6" />
+        </div>
+        <div className="space-y-2">
+          <h3 className="text-lg font-semibold text-foreground">{t("auth.checkEmailTitle")}</h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {t("auth.checkEmailDesc")}{" "}
+            <span className="font-semibold text-foreground">{pendingVerification}</span>.
+          </p>
+          <p className="text-xs text-muted-foreground/80 bg-secondary/50 p-3 rounded-lg border border-border/50">
+            {t("auth.forgotSuccessNotice")}
+          </p>
+        </div>
+        <div className="pt-2 flex flex-col gap-2">
+          <Button
+            className="w-full gap-2"
+            onClick={() => sendVerification(pendingVerification)}
+            disabled={resending || resendCooldown > 0}
+          >
+            {resending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {resendCooldown > 0
+              ? `${t("auth.resendVerification")} (${resendCooldown}s)`
+              : t("auth.resendVerification")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setPendingVerification(null);
+              onGoToLogin?.();
+            }}
+          >
+            {t("auth.backToLogin")}
+          </Button>
+          {showName && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs text-muted-foreground"
+              onClick={() => setPendingVerification(null)}
+            >
+              {t("auth.useAnotherEmail")}
+            </Button>
+          )}
+        </div>
+      </div>
+    );
   }
 
   return (
