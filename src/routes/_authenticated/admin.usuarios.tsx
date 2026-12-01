@@ -29,6 +29,7 @@ export const Route = createFileRoute("/_authenticated/admin/usuarios")({
 type UserRow = {
   id: string;
   full_name: string | null;
+  email: string | null;
   plan: string;
   created_at: string;
   isAdmin: boolean;
@@ -44,7 +45,7 @@ function UsersPage() {
 
   async function load() {
     const [{ data: profiles }, { data: roles }] = await Promise.all([
-      supabase.from("profiles").select("id, full_name, plan, created_at").order("created_at", { ascending: false }),
+      supabase.from("profiles").select("id, full_name, email, plan, created_at").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id, role"),
     ]);
     const adminIds = new Set((roles ?? []).filter((r) => r.role === "admin").map((r) => r.user_id));
@@ -52,6 +53,7 @@ function UsersPage() {
       (profiles ?? []).map((p) => ({
         id: p.id,
         full_name: p.full_name,
+        email: p.email,
         plan: p.plan,
         created_at: p.created_at,
         isAdmin: adminIds.has(p.id),
@@ -69,7 +71,10 @@ function UsersPage() {
       const matchesPlan = planFilter === "all" || r.plan === planFilter;
       const q = query.trim().toLowerCase();
       const matchesQuery =
-        !q || (r.full_name ?? "").toLowerCase().includes(q) || r.id.toLowerCase().includes(q);
+        !q ||
+        (r.full_name ?? "").toLowerCase().includes(q) ||
+        (r.email ?? "").toLowerCase().includes(q) ||
+        r.id.toLowerCase().includes(q);
       return matchesPlan && matchesQuery;
     });
   }, [rows, query, planFilter]);
@@ -121,7 +126,7 @@ function UsersPage() {
               setQuery(e.target.value);
               setPage(0);
             }}
-            placeholder="Search by name or ID…"
+            placeholder="Search by name, email or ID…"
             className="pl-9"
           />
         </div>
@@ -160,6 +165,7 @@ function UsersPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>User</TableHead>
+                <TableHead>Email</TableHead>
                 <TableHead>Plan</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Joined</TableHead>
@@ -172,6 +178,9 @@ function UsersPage() {
                   <TableCell>
                     <div className="font-medium">{u.full_name || "No name"}</div>
                     <div className="text-xs text-muted-foreground">{u.id.slice(0, 8)}…</div>
+                  </TableCell>
+                  <TableCell className="max-w-[260px] truncate text-sm" title={u.email ?? ""}>
+                    {u.email ?? "—"}
                   </TableCell>
                   <TableCell>
                     {u.plan === "pro" ? (
