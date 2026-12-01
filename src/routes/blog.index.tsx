@@ -62,7 +62,7 @@ const DEFAULT_POSTS: BlogPostItem[] = [
     category: "Ejemplos",
     author: "Equipo Editorial CVAI",
     published_at: "2026-09-14T07:04:14.528Z",
-    read_time: "14 min de lectura",
+    read_time: "10 min de lectura",
     featured: false,
   },
   {
@@ -83,7 +83,7 @@ const DEFAULT_POSTS: BlogPostItem[] = [
     category: "Consejos",
     author: "Equipo Editorial CVAI",
     published_at: "2026-07-15T12:00:00.000Z",
-    read_time: "5 min de lectura",
+    read_time: "6 min de lectura",
   },
 ];
 
