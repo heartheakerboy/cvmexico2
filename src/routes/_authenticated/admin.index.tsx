@@ -117,7 +117,7 @@ function DashboardPage() {
         <Kpi icon={FileText} label="Resumes created" value={resumesCount} loading={!stats} />
         <Kpi icon={Sparkles} label="AI credits used" value={aiUsageCount} loading={!stats} />
         <Link to="/admin/pdfs" className="block h-full [&>div]:h-full">
-          <Kpi icon={FileText} label="PDFs generados" value={pdfCount} loading={!stats} />
+          <Kpi icon={FileText} label="Generated PDFs" value={pdfCount} loading={!stats} />
         </Link>
       </div>
 
