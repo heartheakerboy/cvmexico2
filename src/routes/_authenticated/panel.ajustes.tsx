@@ -63,6 +63,7 @@ function AjustesPage() {
   const [pw, setPw] = useState({ next: "", confirm: "" });
   const [savingPw, setSavingPw] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
+  const [savingLang, setSavingLang] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   async function updatePassword() {
@@ -92,6 +93,21 @@ function AjustesPage() {
       currency: prefs.currency,
     }).eq("id", auth.user.id);
     setSavingPrefs(false);
+    if (error) return toast.error(t("prefs.saveError"));
+    toast.success(t("common.saved"));
+  }
+
+  async function saveLang() {
+    setSavingLang(true);
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) {
+      setSavingLang(false);
+      return toast.error(t("prefs.saveError"));
+    }
+    const { error } = await supabase.from("profiles").update({
+      dashboard_lang: lang,
+    }).eq("id", auth.user.id);
+    setSavingLang(false);
     if (error) return toast.error(t("prefs.saveError"));
     toast.success(t("common.saved"));
   }
@@ -134,6 +150,10 @@ function AjustesPage() {
             </SelectContent>
           </Select>
         </Row>
+        <Button onClick={saveLang} disabled={savingLang}>
+          {savingLang && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {t("common.save")}
+        </Button>
       </Card>
 
       <Card icon={Languages} title={t("prefs.title")} desc={t("prefs.desc")}>
