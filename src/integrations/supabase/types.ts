@@ -1193,6 +1193,42 @@ export type Database = {
         }
         Relationships: []
       }
+      pdf_generations: {
+        Row: {
+          created_at: string
+          cv_id: string | null
+          cv_title: string | null
+          id: string
+          plan: string | null
+          template_id: string | null
+          template_name: string | null
+          user_email: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          cv_id?: string | null
+          cv_title?: string | null
+          id?: string
+          plan?: string | null
+          template_id?: string | null
+          template_name?: string | null
+          user_email?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          cv_id?: string | null
+          cv_title?: string | null
+          id?: string
+          plan?: string | null
+          template_id?: string | null
+          template_name?: string | null
+          user_email?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       plans: {
         Row: {
           active: boolean
