@@ -66,7 +66,7 @@ $cvai_email_body$,
     </div>
     <div style="padding: 24px 32px 8px 32px;">
       <h1 style="color: #0f172a; margin: 0 0 16px 0; font-size: 24px; font-weight: 800; text-align: center;">¡Bienvenido a CVAI!</h1>
-      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0;">Hola ,</p>
+      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0;">Hola,</p>
       <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0;">Estás confirmando la cuenta de <strong>{{ .Email }}</strong>.</p>
 
       <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0;">Gracias por crear tu cuenta en CVAI. Para activarla y empezar a crear tu currículum profesional con inteligencia artificial, confirma tu correo electrónico haciendo clic en el botón de abajo:</p>
