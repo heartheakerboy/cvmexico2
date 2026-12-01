@@ -52,7 +52,12 @@ export const ResumePaper = forwardRef<HTMLDivElement, Props>(function ResumePape
         overflow: "hidden",
       }}
     >
-      <Suspense fallback={<div className="h-full w-full bg-white animate-pulse" style={{ minHeight: `${paper.h}mm` }} />}>
+      <Suspense fallback={<div className="h-full w-full animate-pulse bg-muted p-4" style={{ minHeight: `${paper.h}mm` }}>
+  <div className="h-5 w-2/3 rounded bg-muted-foreground/30" />
+  <div className="mt-3 h-3 w-full rounded bg-muted-foreground/20" />
+  <div className="mt-2 h-3 w-11/12 rounded bg-muted-foreground/20" />
+  <div className="mt-2 h-3 w-9/12 rounded bg-muted-foreground/20" />
+      </div>}>
         <Comp doc={doc} design={design} layout={layout} />
       </Suspense>
     </div>

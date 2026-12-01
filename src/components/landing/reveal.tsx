@@ -8,16 +8,21 @@ export function Reveal({
   delay = 0,
   y = 24,
   className,
+  immediate = false,
 }: {
   children: ReactNode;
   delay?: number;
   y?: number;
   className?: string;
+  // When true (hero-adjacent / above-the-fold sections), render visible
+  // immediately instead of starting hidden — no flash of hidden content
+  // if the section is already in view on load.
+  immediate?: boolean;
 }) {
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y }}
+      initial={immediate ? { opacity: 1, y: 0 } : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.6, delay, ease: EASE }}

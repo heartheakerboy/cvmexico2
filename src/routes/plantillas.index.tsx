@@ -60,7 +60,9 @@ function PlantillasPage() {
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {visible.map((tpl) => {
-          const displayName = t(`plantillasPage.tpl.${tpl.id}`) || tpl.name;
+          const key = `plantillasPage.tpl.${tpl.id}`;
+          const translated = t(key);
+          const displayName = translated === key ? tpl.name : translated;
           const displayCat = t(`plantillasPage.filter.${tpl.category}`) || tpl.category;
           const targetUrl = getTemplateUrl(tpl.id);
 
@@ -69,7 +71,7 @@ function PlantillasPage() {
               key={tpl.id}
               className="group overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-lg flex flex-col justify-between"
             >
-              <Link to={targetUrl} className="relative aspect-[3/4] overflow-hidden bg-secondary/10 p-2 flex-1 block">
+              <Link to={targetUrl} className="relative aspect-[210/297] overflow-hidden bg-secondary/10 p-2 flex-1 block">
                 <div className="h-full overflow-hidden rounded-lg border bg-white shadow-sm transition-transform duration-200 group-hover:scale-[1.02]">
                   <ResumeThumb templateId={tpl.id} accent={tpl.accent} />
                 </div>
@@ -81,17 +83,17 @@ function PlantillasPage() {
                   </Badge>
                 )}
               </Link>
-              <div className="flex items-center justify-between p-4 bg-card border-t shrink-0">
-                <div className="min-w-0 flex-1 mr-2">
+              <div className="flex flex-col items-start gap-2 p-4 bg-card border-t shrink-0">
+                <div className="min-w-0 w-full">
                   <Link to={targetUrl}>
-                    <h3 className="font-semibold truncate text-sm hover:text-primary transition-colors" title={displayName}>
+                    <h3 className="font-semibold text-sm leading-snug line-clamp-2 hover:text-primary transition-colors" title={displayName}>
                       {displayName}
                     </h3>
                   </Link>
                   <p className="text-xs text-muted-foreground">{displayCat}</p>
                 </div>
-                <Link to={targetUrl}>
-                  <Button size="sm" variant="outline" className="gap-1 text-xs">
+                <Link to={targetUrl} className="w-full">
+                  <Button size="sm" variant="outline" className="gap-1 text-xs w-full justify-center">
                     Ver plantilla <ArrowRight className="h-3 w-3" />
                   </Button>
                 </Link>

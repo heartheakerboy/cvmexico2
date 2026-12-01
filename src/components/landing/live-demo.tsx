@@ -41,10 +41,14 @@ export function LiveDemo() {
     }, 1200);
   };
 
+  const slug = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z]+/g, ".").replace(/^\.|\.$/g, "");
   const doc = {
     ...sampleDoc,
     full_name: name || sampleDoc.full_name,
     headline: role || sampleDoc.headline,
+    email: slug ? `${slug}@correo.com` : sampleDoc.email,
+    website: slug ? `${slug}.mx` : sampleDoc.website,
     summary: summary || sampleDoc.summary,
     skills: skills.split(",").map((s) => s.trim()).filter(Boolean),
   };
@@ -104,10 +108,10 @@ export function LiveDemo() {
       </div>
 
       {/* Live preview */}
-      <div className="relative min-w-0 w-full overflow-hidden">
-        <span className="absolute left-3 top-3 z-10 rounded-full bg-foreground/80 px-2.5 py-1 text-[11px] font-medium text-background">
-          {t("home.demo.livePreview")}
-        </span>
+      <div className="min-w-0 w-full">
+        <div className="mb-2 flex items-center gap-2">
+          <span className="rounded-full bg-foreground/80 px-2.5 py-1 text-[11px] font-medium text-background">{t("home.demo.livePreview")}</span>
+        </div>
         <div ref={boxRef} className="overflow-hidden rounded-xl border border-border bg-white" style={{ height: 520 }}>
           <div style={{ width: 794, transform: `scale(${scale})`, transformOrigin: "top left", pointerEvents: "none" }}>
             <ResumePaper templateId={tpl} doc={doc} design={design} layout={defaultLayout} />

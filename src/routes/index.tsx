@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   Sparkles,
@@ -234,27 +233,11 @@ const posts = [
 
 function Index() {
   const { t } = useSettings();
-  const [proPrice, setProPrice] = useState(149);
-
-  useEffect(() => {
-    async function fetchPlans() {
-      try {
-        const { data } = await supabase
-          .from("plans")
-          .select("*")
-          .eq("active", true);
-        if (data) {
-          const proPlan = data.find((p) => p.name.toLowerCase() === "pro");
-          if (proPlan) {
-            setProPrice(proPlan.price);
-          }
-        }
-      } catch (err) {
-        console.error("Error fetching plans:", err);
-      }
-    }
-    fetchPlans();
-  }, []);
+  // Canonical Pro price: $99 MXN monthly. Code is the source of truth for the
+  // displayed price — the old effect that overwrote it from the Supabase
+  // `plans` table was removed because that row was stale at $100. Do not
+  // re-enable a DB price override until the plans row is updated to $99.
+  const [proPrice] = useState(99);
 
   return (
     <div className="min-h-screen bg-background">
@@ -275,7 +258,7 @@ function Index() {
         />
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:grid-cols-2 md:py-24">
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] as const }}
           >
@@ -284,7 +267,7 @@ function Index() {
               {t("home.hero.badge")}
             </Badge>
             <h1 className="text-4xl font-bold leading-[1.1] tracking-tight md:text-6xl">
-              {t("home.hero.titlePrefix")} <span className="text-primary">{t("home.hero.titleHighlight")}</span>
+              {t("home.hero.titlePrefix")}{" "}<span className="text-primary">{t("home.hero.titleHighlight")}</span>
             </h1>
             <p className="mt-5 max-w-md text-lg text-muted-foreground">
               {t("home.hero.subtitle")}
@@ -326,9 +309,9 @@ function Index() {
           {/* Mock CV card */}
           <motion.div
             className="relative"
-            initial={{ opacity: 0, scale: 0.94, y: 20 }}
+            initial={{ scale: 0.94, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] as const }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] as const }}
           >
             <motion.div
               className="absolute -right-4 -top-4 z-10 hidden rounded-xl border border-border bg-card p-4 shadow-lg md:block"
@@ -448,7 +431,7 @@ function Index() {
                 to="/plantillas"
                 className="group block overflow-hidden rounded-xl border border-border bg-card transition-all hover:-translate-y-1 hover:shadow-lg"
               >
-                <div className="relative aspect-[3/4] overflow-hidden">
+                <div className="relative aspect-[210/297] overflow-hidden">
                   <ResumeThumb templateId={tpl.id} accent={tpl.accent} />
                   <div className="absolute left-2 top-2 flex flex-col gap-1">
                     {tpl.ats && (
@@ -464,8 +447,8 @@ function Index() {
                   </div>
                 </div>
                 <div className="p-2.5">
-                  <p className="truncate text-xs font-semibold">{tpl.name}</p>
-                  <p className="truncate text-[11px] text-muted-foreground">{tpl.category}</p>
+                  <p className="line-clamp-2 leading-snug text-xs font-semibold">{tpl.name}</p>
+                  <p className="line-clamp-2 leading-snug text-[11px] text-muted-foreground">{tpl.category}</p>
                 </div>
               </Link>
             </motion.div>
@@ -704,11 +687,11 @@ function Index() {
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{t("home.pricing.title")}</h2>
           <p className="mt-3 text-muted-foreground">{t("home.pricing.subtitle")}</p>
         </Reveal>
-        <Stagger className="mt-12 grid gap-6 md:grid-cols-3">
+        <Stagger className="mt-12 grid gap-6 md:grid-cols-2">
           <motion.div variants={staggerItem} className="flex flex-col rounded-3xl border border-border bg-card p-8">
             <h3 className="text-lg font-bold">{t("home.pricing.free")}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{t("home.pricing.freeDesc")}</p>
-            <div className="mt-5 text-4xl font-bold">$0</div>
+            <div className="mt-5 text-4xl font-bold">$0 MXN</div>
             <ul className="mt-6 flex-1 space-y-3 text-sm">
               {["home.pricing.freeF1", "home.pricing.freeF2", "home.pricing.freeF3"].map((f) => (
                 <li key={f} className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> {t(f)}</li>
@@ -722,24 +705,13 @@ function Index() {
             </span>
             <h3 className="text-lg font-bold">{t("home.pricing.pro")}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{t("home.pricing.proDesc")}</p>
-            <div className="mt-5 text-4xl font-bold">${proPrice} <span className="text-base font-normal text-muted-foreground">{t("home.pricing.month")}</span></div>
+            <div className="mt-5 text-4xl font-bold">${proPrice} MXN <span className="text-base font-normal text-muted-foreground">{t("home.pricing.month")}</span></div>
             <ul className="mt-6 flex-1 space-y-3 text-sm">
               {["home.pricing.proF1", "home.pricing.proF2", "home.pricing.proF3", "home.pricing.proF4"].map((f) => (
                 <li key={f} className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> {t(f)}</li>
               ))}
             </ul>
             <Link to="/auth" className="mt-8"><Button className="w-full">{t("home.pricing.ctaPro")}</Button></Link>
-          </motion.div>
-          <motion.div variants={staggerItem} className="flex flex-col rounded-3xl border border-border bg-card p-8">
-            <h3 className="text-lg font-bold">{t("home.pricing.ent")}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{t("home.pricing.entDesc")}</p>
-            <div className="mt-5 text-4xl font-bold">{t("home.pricing.custom")}</div>
-            <ul className="mt-6 flex-1 space-y-3 text-sm">
-              {["home.pricing.entF1", "home.pricing.entF2", "home.pricing.entF3"].map((f) => (
-                <li key={f} className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> {t(f)}</li>
-              ))}
-            </ul>
-            <Link to="/precios" className="mt-8"><Button variant="outline" className="w-full">{t("home.pricing.ctaEnt")}</Button></Link>
           </motion.div>
         </Stagger>
       </section>

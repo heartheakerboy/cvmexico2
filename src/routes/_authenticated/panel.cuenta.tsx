@@ -40,6 +40,10 @@ const statusStyle: Record<Invoice["status"], string> = {
   fallido: "text-red-600 bg-red-500/10",
   reembolsado: "text-muted-foreground bg-muted",
 };
+// Canonical displayed plan prices (code is the source of truth): the Supabase
+// `plans` row was stale at $100, so plan cards show the canonical price
+// instead of the DB price. Update the DB row to $99 to keep them in sync.
+const canonicalPrice: Record<string, number> = { free: 0, pro: 99 };
 
 function CuentaPage() {
   const { t, formatDate, formatNumber } = useSettings();
@@ -199,7 +203,7 @@ function CuentaPage() {
                 <h3 className="font-display text-lg font-bold">{p.name}</h3>
                 {active && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{t("panel.cuenta.active")}</span>}
               </div>
-              <p className="mt-1 text-2xl font-bold">{mxnPrice(p.price, p.interval)}</p>
+              <p className="mt-1 text-2xl font-bold">{mxnPrice(canonicalPrice[planKey] ?? p.price, p.interval)}</p>
               <ul className="mt-4 space-y-2">
                 {p.features.map((f, i) => (
                   <li key={i} className="flex items-center gap-2 text-sm text-foreground/80">

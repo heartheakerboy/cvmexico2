@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ResumePaper } from "./resume-paper";
-import { sampleDoc } from "@/lib/resume/sample";
+import { getSampleDoc } from "@/lib/resume/sample";
 import { defaultLayout, makeDefaultDesign } from "@/lib/resume/types";
 
 // Live miniature of a template using sample data, scaled to fill its card.
@@ -42,10 +42,15 @@ export function ResumeThumb({ templateId, accent }: { templateId: string; accent
     <div ref={boxRef} style={{ width: "100%", height: "100%", minHeight: "150px", overflow: "hidden", background: "#fff" }}>
       {isInView ? (
         <div style={{ width: baseWidth, transform: `scale(${scale})`, transformOrigin: "top left", pointerEvents: "none" }}>
-          <ResumePaper templateId={templateId} doc={sampleDoc} design={design} layout={defaultLayout} />
+          <ResumePaper templateId={templateId} doc={getSampleDoc(templateId)} design={design} layout={defaultLayout} />
         </div>
       ) : (
-        <div className="h-full w-full bg-secondary/10 animate-pulse" />
+        <div className="h-full w-full animate-pulse bg-muted p-4">
+  <div className="h-5 w-2/3 rounded bg-muted-foreground/30" />
+  <div className="mt-3 h-3 w-full rounded bg-muted-foreground/20" />
+  <div className="mt-2 h-3 w-11/12 rounded bg-muted-foreground/20" />
+  <div className="mt-2 h-3 w-9/12 rounded bg-muted-foreground/20" />
+        </div>
       )}
     </div>
   );

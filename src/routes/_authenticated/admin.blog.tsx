@@ -140,7 +140,7 @@ function BlogAdmin() {
     if (payload.status === "publicado") {
       submitSingleUrlToIndexNow(`/blog/${payload.slug}`).then((res) => {
         if (res.success) {
-          toast.success("Notificación IndexNow enviada a Bing y motores asociados");
+          toast.success("IndexNow notification sent to Bing and associated engines");
         }
       }).catch(() => {});
     }

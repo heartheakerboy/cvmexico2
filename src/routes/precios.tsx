@@ -45,8 +45,12 @@ const proFeaturesKeys = [
 function PreciosPage() {
   const [annual, setAnnual] = useState(true);
   const { t } = useSettings();
-  const [monthlyPrice, setMonthlyPrice] = useState(139);
-  const [annualPrice, setAnnualPrice] = useState(99);
+  // Canonical Pro prices: $99 MXN monthly / $69 MXN monthly billed annually.
+  // A fetch of the Supabase `plans` table used to overwrite these with the DB
+  // values (stale Pro row at $100). It was removed; code is the source of truth
+  // until the plans row is updated to $99. Do not re-enable the override.
+  const [monthlyPrice] = useState(99);
+  const [annualPrice] = useState(69);
 
   const [user, setUser] = useState<any>(null);
 
@@ -56,70 +60,29 @@ function PreciosPage() {
     });
   }, []);
 
-  useEffect(() => {
-    async function fetchPlans() {
-      try {
-        const { data } = await supabase
-          .from("plans")
-          .select("*")
-          .eq("active", true);
-        if (data) {
-          const proMonthly = data.find(
-            (p) =>
-              p.name.toLowerCase() === "pro" &&
-              (p.interval.toLowerCase().includes("mensual") ||
-                p.interval.toLowerCase().includes("month"))
-          );
-          const proAnnual = data.find(
-            (p) =>
-              p.name.toLowerCase() === "pro" &&
-              (p.interval.toLowerCase().includes("anual") ||
-                p.interval.toLowerCase().includes("year"))
-          );
-
-          if (proMonthly) {
-            setMonthlyPrice(proMonthly.price);
-            if (proAnnual) {
-              const rate = proAnnual.price > 300 ? Math.round(proAnnual.price / 12) : proAnnual.price;
-              setAnnualPrice(rate);
-            } else {
-              setAnnualPrice(Math.round(proMonthly.price * 0.7));
-            }
-          } else {
-            const generalPro = data.find((p) => p.name.toLowerCase() === "pro");
-            if (generalPro) {
-              setMonthlyPrice(generalPro.price);
-              setAnnualPrice(Math.round(generalPro.price * 0.7));
-            }
-          }
-        }
-      } catch (err) {
-        console.error("Error fetching plans:", err);
-      }
-    }
-    fetchPlans();
-  }, []);
-
   return (
     <PageShell
       title={t("pricing.title")}
       subtitle={t("pricing.subtitle")}
     >
-      <div className="mb-10 flex items-center justify-center gap-3">
-        <span className={annual ? "text-muted-foreground" : "font-semibold"}>{t("pricing.billingMonthly")}</span>
+      <div className="mb-10 flex flex-wrap items-center justify-center gap-3">
+        <span className={`shrink-0 whitespace-nowrap ${annual ? "text-muted-foreground" : "font-semibold"}`}>{t("pricing.billingMonthly")}</span>
         <button
+          type="button"
+          role="switch"
+          aria-checked={annual}
           onClick={() => setAnnual((v) => !v)}
-          className="relative h-7 w-12 rounded-full bg-primary transition-colors"
+          className="relative h-6 w-11 shrink-0 overflow-hidden rounded-full bg-primary transition-colors"
           aria-label="Cambiar facturación"
         >
           <span
-            className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${
-              annual ? "translate-x-6" : "translate-x-1"
+            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
+              annual ? "translate-x-5" : "translate-x-0"
             }`}
           />
         </button>
-        <span className={annual ? "font-semibold" : "text-muted-foreground"}>
-          {t("pricing.billingAnnual")} <Badge variant="secondary" className="ml-1">{t("pricing.billingSave")}</Badge>
+        <span className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap ${annual ? "font-semibold" : "text-muted-foreground"}`}>
+          {t("pricing.billingAnnual")} <Badge variant="secondary">{t("pricing.billingSave")}</Badge>
         </span>
       </div>
 

@@ -26,3 +26,18 @@ export const sampleDoc: ResumeDoc = {
   interests: ["Viajes", "Fotografía"],
   socials: [{ label: "LinkedIn", url: "linkedin.com/in/mariaflopez" }],
 };
+
+const SAMPLE_VARIANTS: { full_name: string; headline: string }[] = [
+  { full_name: "María Fernanda López", headline: "Gerente de Proyectos" },
+  { full_name: "Diego Hernández", headline: "Gerente de Marketing" },
+];
+export function getSampleDoc(templateId: string): ResumeDoc {
+  let h = 0;
+  for (const c of templateId) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const v = SAMPLE_VARIANTS[h % SAMPLE_VARIANTS.length];
+  const slug = v.full_name.toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]+/g, ".").replace(/^\.|\.$/g, "");
+  return { ...sampleDoc, full_name: v.full_name, headline: v.headline,
+    email: `${slug}@correo.com`, website: `${slug}.mx`,
+    socials: [{ label: "LinkedIn", url: `linkedin.com/in/${slug.replace(".", "")}` }] };
+}
