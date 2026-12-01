@@ -40,8 +40,8 @@ export const Route = createFileRoute("/blog/$slug")({
     let description = "Aprende cómo hacer un currículum vitae profesional en México paso a paso. Conoce qué poner, ejemplos reales antes/después, optimización para filtros ATS y formatos recomendados.";
 
     if (isEjemplos) {
-      title = "10 Ejemplos de Currículum Vitae Profesionales | CVAI";
-      description = "Explora 10 ejemplos de currículum vitae reales adaptados a México: estudiantes, sin experiencia, recién egresados, ingenieros, ventas, directivos y trabajo remoto.";
+      title = "12 Ejemplos de Currículum Vitae Profesionales | CVAI";
+      description = "Explora 12 ejemplos de currículum vitae reales adaptados a México: estudiantes, sin experiencia, recién egresados, ingenieros, ventas, directivos y trabajo remoto.";
     } else if (isAts) {
       title = "Qué es un Currículum ATS y Cómo Hacerlo Compatible | CVAI";
       description = "Descubre qué es un sistema ATS en México, cómo analizan tu CV las empresas y cómo optimizar el formato, estructura y palabras clave para superar los filtros de selección.";
@@ -70,7 +70,7 @@ export const Route = createFileRoute("/blog/$slug")({
       "@context": "https://schema.org",
       "@type": "Article",
       headline: isEjemplos
-        ? "10 ejemplos de currículum vitae para diferentes trabajos y perfiles profesionales"
+        ? "12 ejemplos de currículum vitae para diferentes trabajos y perfiles profesionales"
         : isAts
         ? "¿Qué es un currículum ATS y cómo hacer un CV que pase los filtros de selección?"
         : isCarta
@@ -93,7 +93,7 @@ export const Route = createFileRoute("/blog/$slug")({
         ? [
             {
               "@type": "Question",
-              name: "¿Cuál de estos 10 formatos de CV es mejor si quiero cambiar de carrera?",
+              name: "¿Cuál de estos 12 formatos de CV es mejor si quiero cambiar de carrera?",
               acceptedAnswer: {
                 "@type": "Answer",
                 text: "El formato híbrido o funcional es el más recomendado para cambios de carrera, ya que permite destacar habilidades transferibles y proyectos clave antes del historial cronológico.",
@@ -104,7 +104,7 @@ export const Route = createFileRoute("/blog/$slug")({
               name: "¿Puedo utilizar el mismo currículum para todas mis postulaciones en México?",
               acceptedAnswer: {
                 "@type": "Answer",
-                text: "No es recomendable enviar el mismo CV genérico. Toma uno de estos 10 ejemplos como base y adapta las palabras clave, herramientas de software y logros a los requisitos exactos de la vacante.",
+                text: "No es recomendable enviar el mismo CV genérico. Toma uno de estos 12 ejemplos como base y adapta las palabras clave, herramientas de software y logros a los requisitos exactos de la vacante.",
               },
             },
             {
@@ -1669,6 +1669,44 @@ function DiezEjemplosArticle({ copyLink, copied }: { copyLink: () => void; copie
       templateLink: "/freelancer-resume-template",
       templateName: "Plantilla Freelancer / Remoto",
     },
+    {
+      id: "atencion-clientes",
+      num: "11",
+      title: "Currículum para atención a clientes / call center",
+      target: "Agentes de call center, ejecutivos de atención telefónica, personal de soporte al cliente y servicio al cliente en centros de contacto en México.",
+      structure: "Disponibilidad de horarios y turnos > Perfil con habilidades de comunicación > Experiencia en atención > Manejo de CRM y sistemas > Idiomas.",
+      summary: "Ejecutivo de Atención a Clientes con 3 años de experiencia en centros de contacto atendiendo llamadas entrantes y salientes para servicios de telecomunicaciones y banca. Acostumbrado a resolver quejas, retener clientes y cumplir métricas de calidad y tiempo de respuesta. Manejo de CRM, mecanografía de 60 PPM y disponibilidad para turnos rotativos, incluidos fines de semana. Inglés intermedio (B1) para atención bilingüe.",
+      experienceTitle: "Atención al cliente y resolución de casos:",
+      experience: [
+        "Agente de Atención Telefónica — Centro de contacto de servicios de telecomunicaciones (Monterrey, N.L.): Atendí en promedio 60 a 70 llamadas al día para consultas de facturación, fallas de servicio y cambios de plan, con un tiempo promedio de atención de 4 minutos por llamada.",
+        "Retención y Seguimiento de Casos: Recuperé cuentas en riesgo de cancelación ofreciendo ajustes de plan y soluciones inmediatas, y di seguimiento a los casos escalados hasta su cierre en el CRM.",
+      ],
+      skills: ["Atención telefónica", "Escucha activa", "CRM (Salesforce / Zendesk)", "Mecanografía (60 PPM)", "Resolución de conflictos", "Inglés intermedio (B1)"],
+      achievements: "Calificación de satisfacción del cliente (CSAT) del 95% durante 6 meses consecutivos; reconocimiento como Agente del Mes en 2 ocasiones.",
+      mistakes: "No mencionar la disponibilidad de turnos ni el nivel de inglés; describir solo 'atender llamadas' sin métricas de calidad o de retención.",
+      tips: "Incluye tus métricas: llamadas por día, tiempo promedio de atención y calificación de satisfacción. Los reclutadores de call center filtran primero por estos números y por tu disponibilidad de horario.",
+      templateLink: "/entry-level-resume-template",
+      templateName: "Plantilla Sin Experiencia (Entry-Level)",
+    },
+    {
+      id: "auxiliar-almacen",
+      num: "12",
+      title: "Currículum para auxiliar de almacén / operaciones",
+      target: "Auxiliares de almacén, operadores logísticos, personal de inventario y apoyo operativo en CEDIS y centros de distribución en México.",
+      structure: "Disponibilidad inmediata y de turnos > Perfil operativo > Experiencia en almacén e inventario > Manejo de montacargas y WMS > Certificaciones.",
+      summary: "Auxiliar de Almacén con 4 años de experiencia en centros de distribución (CEDIS) en recepción, acomodo, picking y embarque de mercancía. Experiencia con inventarios cíclicos, captura en WMS y manejo de montacargas con licencia DC-3 vigente. Acostumbrado a trabajar por metas de productividad y en turnos rotativos, con cero incidencias de seguridad en el último año.",
+      experienceTitle: "Operación de almacén e inventario:",
+      experience: [
+        "Auxiliar de Almacén — Centro de distribución de retail (Guadalajara, Jal.): Realicé picking y embarque de un promedio de 350 líneas de pedido por turno, con una exactitud del 99% en surtido verificada por escaneo.",
+        "Inventarios Cíclicos y Recepción: Apoyé en los conteos cíclicos semanales y en la recepción y acomodo de mercancía, registrando entradas y salidas en el sistema WMS sin diferencias.",
+      ],
+      skills: ["Picking y embarque", "Inventarios cíclicos", "WMS / SAP WM", "Montacargas (licencia DC-3)", "Patín hidráulico y apilador", "Trabajo por metas de productividad"],
+      achievements: "Exactitud de inventario del 99.2% en conteos cíclicos; cero accidentes e incidencias de seguridad en 2 años de operación.",
+      mistakes: "No mencionar la licencia de montacargas ni el sistema WMS que dominas; omitir tu disponibilidad de turnos y de tiempo extra.",
+      tips: "Especifica si tu licencia DC-3 está vigente y qué sistemas de almacén has usado: son los dos primeros filtros de los reclutadores de operaciones y logística.",
+      templateLink: "/entry-level-resume-template",
+      templateName: "Plantilla Sin Experiencia (Entry-Level)",
+    },
   ];
 
   return (
@@ -1684,7 +1722,7 @@ function DiezEjemplosArticle({ copyLink, copied }: { copyLink: () => void; copie
             <Link to="/blog" className="hover:text-foreground transition-colors">Blog</Link>
             <ChevronRight className="h-3 w-3" />
             <span className="text-foreground font-medium truncate max-w-xs sm:max-w-md">
-              10 ejemplos de currículum vitae para diferentes trabajos
+              12 ejemplos de currículum vitae para diferentes trabajos
             </span>
           </nav>
         </div>
@@ -1698,7 +1736,7 @@ function DiezEjemplosArticle({ copyLink, copied }: { copyLink: () => void; copie
               Guía de Ejemplos
             </Badge>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" /> 10 min de lectura
+              <Clock className="h-3.5 w-3.5" /> 17 min de lectura
             </span>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" /> Actualizado para 2026
@@ -1706,7 +1744,7 @@ function DiezEjemplosArticle({ copyLink, copied }: { copyLink: () => void; copie
           </div>
 
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl leading-tight">
-            10 ejemplos de currículum vitae para diferentes trabajos y perfiles profesionales
+            12 ejemplos de currículum vitae para diferentes trabajos y perfiles profesionales
           </h1>
 
           <p className="mt-4 text-base md:text-lg text-muted-foreground leading-relaxed">
@@ -1758,7 +1796,7 @@ function DiezEjemplosArticle({ copyLink, copied }: { copyLink: () => void; copie
             No existe un currículum vitae único que funcione para todas las vacantes. El currículum de un estudiante universitario debe enfatizar proyectos y disponibilidad, mientras que el de un contador público debe demostrar cédula y conocimiento de las leyes fiscales mexicanas.
           </p>
           <p>
-            A continuación, analizamos **10 ejemplos de currículum vitae** completamente distintos, basados en perfiles reales del mercado mexicano. Puedes tomar cualquiera de estos modelos como punto de partida para armar tu postulación y luego revisar las <Link to="/empleos" className="text-primary underline font-medium">vacantes en México</Link> para postularte.
+            A continuación, analizamos **12 ejemplos de currículum vitae** completamente distintos, basados en perfiles reales del mercado mexicano. Puedes tomar cualquiera de estos modelos como punto de partida para armar tu postulación y luego revisar las <Link to="/empleos" className="text-primary underline font-medium">vacantes en México</Link> para postularte.
           </p>
         </div>
 
@@ -1880,7 +1918,7 @@ function DiezEjemplosArticle({ copyLink, copied }: { copyLink: () => void; copie
           <Accordion type="single" collapsible className="w-full">
             <AccordionItem value="faq-1">
               <AccordionTrigger className="text-left text-sm font-semibold">
-                ¿Cuál de estos 10 formatos es el mejor si quiero cambiar de carrera o industria?
+                ¿Cuál de estos 12 formatos es el mejor si quiero cambiar de carrera o industria?
               </AccordionTrigger>
               <AccordionContent className="text-xs text-muted-foreground leading-relaxed">
                 El formato híbrido o funcional (similar al ejemplo de trabajo remoto o diseñador gráfico) es el más adecuado para transiciones de carrera. Te permite colocar en primer plano tus habilidades transferibles (como liderazgo, negociación, gestión de proyectos o dominio de software) antes de tu historial laboral cronológico.
@@ -1892,7 +1930,7 @@ function DiezEjemplosArticle({ copyLink, copied }: { copyLink: () => void; copie
                 ¿Puedo utilizar el mismo currículum para todas las vacantes a las que me postulo?
               </AccordionTrigger>
               <AccordionContent className="text-xs text-muted-foreground leading-relaxed">
-                No se recomienda. Toma uno de estos 10 ejemplos como base sólida, pero asegúrate de ajustar las palabras clave, los títulos de las habilidades y los logros destacados para que coincidan con la descripción exacta del puesto al que aspiras.
+                No se recomienda. Toma uno de estos 12 ejemplos como base sólida, pero asegúrate de ajustar las palabras clave, los títulos de las habilidades y los logros destacados para que coincidan con la descripción exacta del puesto al que aspiras.
               </AccordionContent>
             </AccordionItem>
 
@@ -1925,7 +1963,7 @@ function DiezEjemplosArticle({ copyLink, copied }: { copyLink: () => void; copie
             Crea tu currículum profesional a partir de estos ejemplos
           </h3>
           <p className="mx-auto max-w-lg text-sm text-muted-foreground">
-            En <strong>CVAI</strong> contamos con plantillas prediseñadas para cada uno de estos 10 perfiles y un asistente con inteligencia artificial que redacta tus logros con métricas de impacto.
+            En <strong>CVAI</strong> contamos con plantillas prediseñadas para cada uno de estos 12 perfiles y un asistente con inteligencia artificial que redacta tus logros con métricas de impacto.
           </p>
           <p className="mx-auto max-w-lg text-sm text-muted-foreground">
             Cuando tu CV esté listo, revisa las <Link to="/empleos" className="text-primary underline font-medium">vacantes en México</Link> y consulta nuestros <Link to="/precios" className="text-primary underline font-medium">planes y precios</Link>.
