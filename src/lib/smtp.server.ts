@@ -149,6 +149,12 @@ export async function sendEmail({
   }
 
   try {
+    // FIX (2026-12-01): sendEmail used `transporter` and `config` without ever
+    // defining them — createSmtpTransporter() was never called here, so every
+    // verification / password-reset email crashed with
+    // "ReferenceError: transporter is not defined". Destructure both here so
+    // transporter creation failures are also caught and logged below.
+    const { transporter, config } = await createSmtpTransporter();
     const info = await transporter.sendMail({
       from: `"${config.fromName}" <${config.fromEmail}>`,
       to,

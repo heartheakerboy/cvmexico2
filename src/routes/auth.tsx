@@ -196,6 +196,10 @@ function AuthForm({
         // verification email instead of a dead-end error.
         toast.error(t("auth.emailNotConfirmed"));
         setPendingVerification(email);
+        // FIX (2026-12-01): same auto-send as the signup path — before this,
+        // login never sent the email, yet the check-email screen claimed a
+        // link had been sent. Now the link is genuinely sent right away.
+        await sendVerification(email, { silentSuccess: true });
         return;
       }
       toast.error(
