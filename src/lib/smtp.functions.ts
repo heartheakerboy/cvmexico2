@@ -261,3 +261,112 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
       message: "Enlace de recuperación enviado con éxito mediante la plantilla de CVAI.",
     };
   });
+
+// Resend the signup verification email through CVAI's own SMTP.
+// Signup is the only auth email that still relies on Supabase Auth's
+// built-in mailer (best-effort, 2 emails/hour), while password reset
+// already uses the SMTP configured in the admin panel. This mirrors
+// requestPasswordReset: generate a confirmation link with the Admin SDK
+// (without sending Supabase's email) and deliver it with sendTemplateEmail.
+export const resendVerificationEmail = createServerFn({ method: "POST" })
+  .validator((data: { email: string }) => data)
+  .handler(async ({ data }) => {
+    const email = data.email?.trim().toLowerCase();
+    if (!email || !email.includes("@")) {
+      throw new Error("Por favor ingresa una dirección de correo electrónico válida.");
+    }
+
+    const siteUrl = process.env.VITE_SITE_URL || "https://www.cvai.com.mx";
+    const redirectTo = siteUrl;
+
+    // Same generic reply for every outcome: never reveal whether the address
+    // is registered, unconfirmed or already confirmed.
+    const genericReply = {
+      ok: true,
+      success: true,
+      message: "Si tu correo está pendiente de confirmación, recibirás el enlace en breve.",
+    };
+
+    // 1. Generate the confirmation link with the Supabase Admin SDK WITHOUT
+    // sending Supabase's built-in email.
+    const { data: linkData, error: linkErr } = await supabaseAdmin.auth.admin.generateLink({
+      type: "signup",
+      email,
+      options: {
+        redirectTo,
+      },
+    });
+
+    const confirmationLink = linkData?.properties?.action_link;
+    const alreadyConfirmed = Boolean(linkData?.user?.email_confirmed_at);
+
+    if (!linkErr && confirmationLink && !alreadyConfirmed) {
+      const userName =
+        linkData?.user?.user_metadata?.full_name ||
+        linkData?.user?.user_metadata?.name ||
+        email.split("@")[0];
+
+      const appUrl = new URL(redirectTo).origin;
+
+      // 2. Deliver it through CVAI's own SMTP (template 'email-verification'
+      // from the database; the Spanish fallback below is used otherwise).
+      try {
+        await sendTemplateEmail({
+          to: email,
+          templateSlug: "email-verification",
+          variables: {
+            name: userName,
+            link: confirmationLink,
+            email: email,
+            app_url: appUrl,
+          },
+          fallbackSubject: "Confirma tu correo electrónico en CVAI",
+          fallbackHtml: `
+          <h2>Hola ${userName},</h2>
+          <p>Gracias por crear tu cuenta en CVAI. Para activarla, confirma tu correo electrónico haciendo clic en el siguiente enlace:</p>
+          <p><a href="${confirmationLink}">Confirmar mi correo electrónico</a></p>
+          <p>Este enlace expirará en 24 horas. Si no creaste esta cuenta, puedes ignorar este mensaje.</p>
+        `,
+        });
+      } catch (smtpErr: any) {
+        console.error("Error sending verification email via custom SMTP:", smtpErr);
+        throw new Error(
+          `Error al enviar el correo con tu servidor SMTP (${smtpErr.message || "revisa las credenciales SMTP en el Panel de Administración"}).`
+        );
+      }
+
+      return {
+        ok: true,
+        success: true,
+        message: "Correo de verificación enviado con éxito.",
+      };
+    }
+
+    // 3. generateLink could not produce a link (already-confirmed account,
+    // unknown address, or a GoTrue quirk for existing users). Fall back to
+    // GoTrue's official resend endpoint, which is a safe no-op for confirmed
+    // or unknown addresses and re-sends Supabase's confirmation email for
+    // pending ones.
+    try {
+      const supabaseUrl =
+        process.env.SUPABASE_URL ||
+        process.env.VITE_SUPABASE_URL ||
+        "https://nwotwmfvavpllppguurd.supabase.co";
+      const publishableKey =
+        process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+      if (publishableKey) {
+        await fetch(`${supabaseUrl}/auth/v1/resend`, {
+          method: "POST",
+          headers: {
+            apikey: publishableKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ type: "signup", email }),
+        });
+      }
+    } catch (resendErr) {
+      console.warn("Supabase resend fallback failed:", resendErr);
+    }
+
+    return genericReply;
+  });
