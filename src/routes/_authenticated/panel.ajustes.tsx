@@ -62,6 +62,7 @@ function AjustesPage() {
   const [privacy, setPrivacy] = useState({ profile: true, analytics: true });
   const [pw, setPw] = useState({ next: "", confirm: "" });
   const [savingPw, setSavingPw] = useState(false);
+  const [savingPrefs, setSavingPrefs] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   async function updatePassword() {
@@ -72,6 +73,26 @@ function AjustesPage() {
     setSavingPw(false);
     if (error) return toast.error(t("settings.password.updateError"));
     setPw({ next: "", confirm: "" });
+    toast.success(t("common.saved"));
+  }
+
+  async function savePrefs() {
+    setSavingPrefs(true);
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) {
+      setSavingPrefs(false);
+      return toast.error(t("prefs.saveError"));
+    }
+    const { error } = await supabase.from("profiles").update({
+      resume_lang: prefs.resumeLang,
+      ai_output_lang: prefs.aiOutputLang,
+      date_format: prefs.dateFormat,
+      number_format: prefs.numberFormat,
+      timezone: prefs.timezone,
+      currency: prefs.currency,
+    }).eq("id", auth.user.id);
+    setSavingPrefs(false);
+    if (error) return toast.error(t("prefs.saveError"));
     toast.success(t("common.saved"));
   }
 
@@ -179,6 +200,10 @@ function AjustesPage() {
             </SelectContent>
           </Select>
         </Row>
+        <Button onClick={savePrefs} disabled={savingPrefs}>
+          {savingPrefs && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {t("common.save")}
+        </Button>
       </Card>
 
       <Card icon={Palette} title={t("settings.theme")} desc={t("settings.theme.desc")}>
