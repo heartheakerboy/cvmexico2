@@ -668,6 +668,13 @@ const en = {
   "auth.passwordMinLength": "Password must be at least 6 characters.",
   "auth.invalidRecoveryLink": "The recovery link is invalid or has expired.",
   "auth.requestNewLink": "Request a new link",
+  "auth.checkEmailTitle": "Check your email!",
+  "auth.checkEmailDesc": "We sent a confirmation link to",
+  "auth.resendVerification": "Resend verification email",
+  "auth.resendVerificationSent": "Verification email sent. Check your inbox.",
+  "auth.resendVerificationError": "Could not resend the verification email. Please try again.",
+  "auth.emailNotConfirmed": "Your email is not confirmed yet. Check your inbox or resend the verification email.",
+  "auth.useAnotherEmail": "Register with a different email?",
 
   // Contacto
   "contact.metaTitle": "Contact | CVAI",
