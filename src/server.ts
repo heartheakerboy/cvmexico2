@@ -66,6 +66,7 @@ async function serveSitemap(): Promise<Response> {
     "/sobre-nosotros",
     "/ejemplos",
     "/herramientas",
+    "/empleos",
     "/calculadora-sueldo-neto",
     "/calculadora-finiquito",
     "/generador-carta-renuncia",

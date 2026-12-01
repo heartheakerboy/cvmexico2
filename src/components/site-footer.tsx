@@ -12,6 +12,7 @@ const columns = [
       { to: "/ejemplos", labelKey: "site.footer.cvExamples" },
       { to: "/precios", labelKey: "site.nav.pricing" },
       { to: "/herramientas", labelKey: "site.footer.freeTools" },
+      { to: "/empleos", labelKey: "site.nav.jobs" },
       { to: "/blog", labelKey: "site.footer.blog" },
     ],
   },
