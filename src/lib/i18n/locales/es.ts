@@ -200,6 +200,7 @@ const es = {
   "prefs.timezone": "Zona horaria",
   "prefs.currency": "Moneda",
   "prefs.bilingual": "Bilingüe",
+  "prefs.saveError": "No se pudieron guardar las preferencias",
 
   // Landing — hero extras (factual product pillars)
   "home.hero.stat1": "Inteligencia Artificial",
