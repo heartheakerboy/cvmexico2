@@ -668,6 +668,13 @@ const es = {
   "auth.passwordMinLength": "La contraseña debe tener al menos 6 caracteres.",
   "auth.invalidRecoveryLink": "El enlace de recuperación es inválido o ha expirado.",
   "auth.requestNewLink": "Solicitar nuevo enlace",
+  "auth.checkEmailTitle": "¡Revisa tu correo!",
+  "auth.checkEmailDesc": "Te enviamos un enlace de confirmación a",
+  "auth.resendVerification": "Reenviar correo de verificación",
+  "auth.resendVerificationSent": "Correo de verificación enviado. Revisa tu bandeja de entrada.",
+  "auth.resendVerificationError": "No se pudo reenviar el correo de verificación. Inténtalo de nuevo.",
+  "auth.emailNotConfirmed": "Tu correo aún no está confirmado. Revisa tu bandeja de entrada o reenvía el correo de verificación.",
+  "auth.useAnotherEmail": "¿Registrarte con otro correo?",
 
   // Contacto
   "contact.metaTitle": "Contacto | CVAI",
