@@ -23,6 +23,7 @@ import {
   Tooltip,
   XAxis,
 } from "recharts";
+import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -37,21 +38,24 @@ function DashboardPage() {
   const [invoices, setInvoices] = useState<any[] | null>(null);
   const [resumesCount, setResumesCount] = useState<number>(0);
   const [aiUsageCount, setAiUsageCount] = useState<number>(0);
+  const [pdfCount, setPdfCount] = useState<number>(0);
   const [proPrice, setProPrice] = useState<number>(149);
 
   useEffect(() => {
     (async () => {
-      const [{ data: prof }, { data: invs }, { count: resCount }, { count: usageCount }, { data: plans }] = await Promise.all([
+      const [{ data: prof }, { data: invs }, { count: resCount }, { count: usageCount }, { data: plans }, { count: pdfGenCount }] = await Promise.all([
         supabase.from("profiles").select("plan, created_at"),
         supabase.from("invoices").select("amount, status, issued_at, currency"),
         supabase.from("resumes").select("*", { count: "exact", head: true }),
         supabase.from("ai_usage_logs").select("*", { count: "exact", head: true }),
         supabase.from("plans").select("price, name").eq("active", true),
+        supabase.from("pdf_generations").select("*", { count: "exact", head: true }),
       ]);
       setRows(prof ?? []);
       setInvoices(invs ?? []);
       setResumesCount(resCount ?? 0);
       setAiUsageCount(usageCount ?? 0);
+      setPdfCount(pdfGenCount ?? 0);
       if (plans) {
         const proPlan = plans.find((p) => p.name.toLowerCase() === "pro");
         if (proPlan) {
@@ -112,6 +116,9 @@ function DashboardPage() {
         <Kpi icon={TrendingUp} label="MRR" value={stats?.mrr} prefix="$" suffix=" MXN" loading={!stats} />
         <Kpi icon={FileText} label="Resumes created" value={resumesCount} loading={!stats} />
         <Kpi icon={Sparkles} label="AI credits used" value={aiUsageCount} loading={!stats} />
+        <Link to="/admin/pdfs" className="block h-full [&>div]:h-full">
+          <Kpi icon={FileText} label="Generated PDFs" value={pdfCount} loading={!stats} />
+        </Link>
       </div>
 
       {/* Charts */}

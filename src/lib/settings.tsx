@@ -158,11 +158,20 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const { data: p } = await supabase
         .from("profiles")
         .select(
-          "dashboard_lang,resume_lang,ai_output_lang,date_format,number_format,timezone,currency",
+          "dashboard_lang,resume_lang,ai_output_lang,date_format,number_format,timezone,currency,email",
         )
         .eq("id", auth.user.id)
         .maybeSingle();
       if (!p) return;
+      // Self-heal: profiles.email was never written at signup (the
+      // handle_new_user trigger only stored id/full_name/avatar_url),
+      // so fill it from the auth session when it is missing or stale.
+      if (auth.user.email && p.email !== auth.user.email) {
+        void supabase
+          .from("profiles")
+          .update({ email: auth.user.email } as never)
+          .eq("id", auth.user.id);
+      }
       const next: LocalePrefs = {
         dashboardLang: (isLocaleCode(p.dashboard_lang) ? p.dashboard_lang : "es"),
         resumeLang: (p.resume_lang as LocalePrefs["resumeLang"]) ?? "es",
