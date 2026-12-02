@@ -33,6 +33,9 @@ import {
   Building2,
   User,
   Quote,
+  Calculator,
+  MessagesSquare,
+  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -240,6 +243,50 @@ const gridFeatures = [
   { icon: Moon, t: "home.grid.dark", d: "home.grid.darkDesc" },
   { icon: Languages, t: "home.grid.multi", d: "home.grid.multiDesc" },
   { icon: BarChart3, t: "home.grid.analytics", d: "home.grid.analyticsDesc" },
+];
+
+// Landing "Free tools" section. The 4 no-signup calculators link straight to
+// their public pages; the 4 AI tools link to the /herramientas hub, which
+// sends visitors to /auth. Free-tool copy is hardcoded Spanish, exactly as
+// on /herramientas itself (these are Mexico-only tools: ISR/IMSS, LFT);
+// the AI-tool copy reuses the publicTools.* i18n keys.
+type HomeTool = {
+  icon: typeof Sparkles;
+  title?: string;
+  desc?: string;
+  titleKey?: string;
+  descKey?: string;
+  to: string;
+};
+const homeTools: HomeTool[] = [
+  {
+    icon: Calculator,
+    title: "Calculadora de sueldo neto",
+    desc: "Convierte tu sueldo bruto a neto con ISR e IMSS 2026, o calcula el bruto que necesitas ganar.",
+    to: "/calculadora-sueldo-neto",
+  },
+  {
+    icon: Wallet,
+    title: "Calculadora de finiquito",
+    desc: "Calcula tu finiquito por renuncia o tu liquidación por despido según la Ley Federal del Trabajo.",
+    to: "/calculadora-finiquito",
+  },
+  {
+    icon: PenLine,
+    title: "Generador de carta de renuncia",
+    desc: "Crea una carta de renuncia profesional en minutos, lista para copiar, imprimir o enviar.",
+    to: "/generador-carta-renuncia",
+  },
+  {
+    icon: MessagesSquare,
+    title: "Simulador de entrevistas",
+    desc: "Practica preguntas reales de entrevista con retroalimentación de IA antes del gran día.",
+    to: "/simulador-entrevista",
+  },
+  { icon: Sparkles, titleKey: "publicTools.resumen.title", descKey: "publicTools.resumen.desc", to: "/herramientas" },
+  { icon: FileText, titleKey: "publicTools.logros.title", descKey: "publicTools.logros.desc", to: "/herramientas" },
+  { icon: Languages, titleKey: "publicTools.traductor.title", descKey: "publicTools.traductor.desc", to: "/herramientas" },
+  { icon: Mail, titleKey: "publicTools.carta.title", descKey: "publicTools.carta.desc", to: "/herramientas" },
 ];
 
 const compareRows = ["home.compare.f1", "home.compare.f2", "home.compare.f3", "home.compare.f4", "home.compare.f5", "home.compare.f6"];
@@ -621,6 +668,44 @@ function Index() {
           ))}
         </Stagger>
         </div>
+      </section>
+
+      {/* Free tools */}
+      <section className="mx-auto max-w-6xl px-4 py-20">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{t("publicTools.title")}</h2>
+          <p className="mt-3 text-muted-foreground">{t("publicTools.subtitle")}</p>
+        </Reveal>
+        <Stagger className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          {homeTools.map((tool) => (
+            <motion.div key={tool.titleKey ?? tool.title} variants={staggerItem}>
+              <Link
+                to={tool.to}
+                className="group block h-full rounded-2xl border border-border bg-card p-6 transition-all hover:-translate-y-1 hover:shadow-lg"
+              >
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <tool.icon className="h-5 w-5" />
+                </div>
+                <h3 className="font-semibold group-hover:text-primary">
+                  {tool.titleKey ? t(tool.titleKey) : tool.title}
+                </h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {tool.descKey ? t(tool.descKey) : tool.desc}
+                </p>
+                <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
+                  {t("publicTools.tryFree")} <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </Link>
+            </motion.div>
+          ))}
+        </Stagger>
+        <Reveal className="mt-10 text-center">
+          <Link to="/herramientas">
+            <Button variant="outline" size="lg" className="gap-2">
+              {t("panel.dashboard.viewAll")} <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+        </Reveal>
       </section>
 
       {/* Feature grid extra */}
