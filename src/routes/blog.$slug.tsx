@@ -390,24 +390,55 @@ function parseArticleBlocks(content: string): {
   };
 }
 
-/** Renders **bold** inline markers. */
+/** Renders **bold** and [text](url) inline markers. External links open
+ *  in a new tab; anything that is not a site-relative path or an
+ *  http(s) URL renders as plain text. */
 function renderInline(text: string) {
-  const parts = text.split(/(\*\*[^*]+?\*\*)/g);
-  return parts.map((part, i) =>
-    part.length > 4 && part.startsWith("**") && part.endsWith("**") ? (
-      <strong key={i} className="font-semibold text-foreground">
-        {part.slice(2, -2)}
-      </strong>
-    ) : (
-      <span key={i}>{part}</span>
-    ),
-  );
+  const parts = text.split(/(\*\*[^*]+?\*\*|\[[^\]]+\]\([^)\s]+\))/g);
+  return parts.map((part, i) => {
+    if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) {
+      return (
+        <strong key={i} className="font-semibold text-foreground">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+    if (linkMatch) {
+      const label = linkMatch[1];
+      const href = linkMatch[2];
+      if (!/^(https?:\/\/|\/)/.test(href)) {
+        return <span key={i}>{part}</span>;
+      }
+      const external = /^https?:\/\//.test(href);
+      return (
+        <a
+          key={i}
+          href={href}
+          {...(external
+            ? { target: "_blank", rel: "noopener noreferrer" }
+            : {})}
+          className="font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+        >
+          {label}
+        </a>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
 }
 
 /** Bolds the lead-in before the first colon in list items. */
 function renderListItem(item: string) {
   const colonIdx = item.indexOf(":");
-  if (colonIdx > 3 && colonIdx < 70) {
+  // A colon inside a link URL (e.g. https:) is not a lead-in separator:
+  // if the text before it already opened a link, skip the bolding and
+  // let renderInline handle the whole item.
+  if (
+    colonIdx > 3 &&
+    colonIdx < 70 &&
+    !item.slice(0, colonIdx).includes("[")
+  ) {
     return (
       <>
         <strong className="font-semibold text-foreground">
