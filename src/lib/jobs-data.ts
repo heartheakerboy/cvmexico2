@@ -18,6 +18,13 @@
  * with a site-wide 403 bot wall during this refresh; verification was
  * via direct fetch (offer page with matching title/salary/canonical)
  * + search-index corroboration.
+ * Refresh 2026-12-07: removed 1 (Price Shoes GDL — Computrabajo link now
+ * redirects to a generic search page = offer gone), added 3 verified
+ * (Atento bancario CDMX, Grupo Martí GDL, LIDS Mty). OCC listing
+ * re-verified in live browser; other 11 re-verified by direct fetch
+ * (offer page with matching title/salary/canonical) + search-index
+ * corroboration. Activa Talk / Pentafon / Grupo CVA candidates rejected —
+ * their links also redirect to generic search pages.
  */
 
 export type JobCategory = "ventas" | "atencion-clientes" | "operaciones";
@@ -243,20 +250,54 @@ export const CURATED_JOBS: readonly JobListing[] = [
     source: "Computrabajo",
   },
   {
-    id: "priceshoes-auxiliar-inventarios-gdl",
-    title: "Auxiliar de control de inventarios (Descanso en Domingo) - Price Shoes Atemajac",
-    company: "Price Shoes México",
-    city: "guadalajara",
-    category: "operaciones",
-    salaryMin: 10600,
-    salaryMax: 10600,
+    id: "atento-ejecutivo-bancario-cdmx",
+    title: "Ejecutivo Telefónico Bancario Atención a Clientes Sin Experiencia",
+    company: "Atento Servicios SA de CV",
+    city: "cdmx",
+    category: "atencion-clientes",
+    salaryMin: 9966,
+    salaryMax: 9966,
     salaryCurrency: "MXN",
     type: "Tiempo completo",
     experience: "Sin experiencia",
-    postedAt: "2026-11-20",
-    expiresAt: "2026-12-20",
+    postedAt: "2026-12-01",
+    expiresAt: "2026-12-31",
     applyUrl:
-      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-auxiliar-de-control-de-inventarios-descanso-en-domingo-price-shoes-atemajac-en-guadalajara-3E0EE02BD382FF8761373E686DCF3405",
+      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-ejecutivo-telefonico-bancario-atencion-a-clientes-sin-experiencia-atencion-al-cliente-en-cuauhtemoc-0313D44AE2B49E7A61373E686DCF3405",
+    source: "Computrabajo",
+  },
+  {
+    id: "marti-vendedor-comisionista-gdl",
+    title: "Vendedor Comisionista sin experiencia - Plaza México",
+    company: "Grupo Martí",
+    city: "guadalajara",
+    category: "ventas",
+    salaryMin: 9630,
+    salaryMax: 9630,
+    salaryCurrency: "MXN",
+    type: "Tiempo completo",
+    experience: "Sin experiencia",
+    postedAt: "2026-12-01",
+    expiresAt: "2026-12-31",
+    applyUrl:
+      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-vendedor-comisionista-sin-experiencia-plaza-mexico-en-guadalajara-29A5221DD39833BD61373E686DCF3405",
+    source: "Computrabajo",
+  },
+  {
+    id: "lids-vendedor-mty",
+    title: "Vendedor - LIDS Galerías Monterrey",
+    company: "Grupo EAI",
+    city: "monterrey",
+    category: "ventas",
+    salaryMin: 9800,
+    salaryMax: 9800,
+    salaryCurrency: "MXN",
+    type: "Tiempo completo",
+    experience: "Sin experiencia",
+    postedAt: "2026-11-27",
+    expiresAt: "2026-12-27",
+    applyUrl:
+      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-vendedor-lids-galerias-monterrey-en-monterrey-1F8FCC11D87E58BB61373E686DCF3405",
     source: "Computrabajo",
   },
 ] as const;
