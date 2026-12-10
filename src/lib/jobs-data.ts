@@ -25,6 +25,17 @@
  * (offer page with matching title/salary/canonical) + search-index
  * corroboration. Activa Talk / Pentafon / Grupo CVA candidates rejected —
  * their links also redirect to generic search pages.
+ * Refresh 2026-12-10: removed 4 (Nexa Desks CDMX, Teleperformance CDMX,
+ * Kelly/Mercado Libre Mty, Atento Ejecutivo Bancario CDMX — all 4
+ * Computrabajo links now redirect to generic search pages = offers gone),
+ * added 4 verified (Atento Atención al Cliente Bancaria CDMX $9,967 base,
+ * Grupo Axo/Promoda Mty $9,585, Megacable internet GDL $9,451, Grupo CVA
+ * Asesor Ventas Jr TI Mty $13,000). OCC Atento Mty re-verified in live
+ * browser (title/company/salary match); other 10 re-verified by direct
+ * fetch (offer page with matching title/salary) + search-index
+ * corroboration. Rejected: Atento Bancarios CDMX, Pentafon CDMX, VNA Vento
+ * GDL — links also redirect to generic search pages. Spare verified for
+ * next refresh: Grupo Autofin vendedor GDL $18,000 (medio tiempo).
  */
 
 export type JobCategory = "ventas" | "atencion-clientes" | "operaciones";
@@ -165,40 +176,6 @@ export const CURATED_JOBS: readonly JobListing[] = [
     source: "Computrabajo",
   },
   {
-    id: "nexa-call-center-cdmx",
-    title: "Call Center /Sin experiencia atención a clientes, meseros, recepcionistas - asesor telefónico L a V",
-    company: "Nexa Desks",
-    city: "cdmx",
-    category: "atencion-clientes",
-    salaryMin: 11000,
-    salaryMax: 11000,
-    salaryCurrency: "MXN",
-    type: "Tiempo completo",
-    experience: "Sin experiencia",
-    postedAt: "2026-11-18",
-    expiresAt: "2026-12-18",
-    applyUrl:
-      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-call-center-sin-experiencia-atencion-a-clientes-meseros-recepcionistas-asesor-telefonico-l-a-v-en-cuauhtemoc-93EDF1D875AE4E9E61373E686DCF3405",
-    source: "Computrabajo",
-  },
-  {
-    id: "teleperformance-atencion-cliente-cdmx",
-    title: "Atención al Cliente - Sin Experiencia",
-    company: "Teleperformance",
-    city: "cdmx",
-    category: "atencion-clientes",
-    salaryMin: 10000,
-    salaryMax: 10000,
-    salaryCurrency: "MXN",
-    type: "Tiempo completo",
-    experience: "Sin experiencia",
-    postedAt: "2026-11-26",
-    expiresAt: "2026-12-26",
-    applyUrl:
-      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-atencion-al-cliente-sin-experiencia-en-iztapalapa-8E7FBE77E3B2552961373E686DCF3405",
-    source: "Computrabajo",
-  },
-  {
     id: "dportenis-asesor-ventas-gdl",
     title: "Asesor de ventas - Guadalajara, Plaza Vía viva",
     company: "Grupo Dportenis",
@@ -233,40 +210,6 @@ export const CURATED_JOBS: readonly JobListing[] = [
     source: "Computrabajo",
   },
   {
-    id: "kelly-auxiliar-almacen-mty",
-    title: "Auxiliar de almacen - Sin experiencia / Zona Monterrey",
-    company: "Kelly",
-    city: "monterrey",
-    category: "operaciones",
-    salaryMin: 14010,
-    salaryMax: 14010,
-    salaryCurrency: "MXN",
-    type: "Tiempo completo",
-    experience: "Sin experiencia",
-    postedAt: "2026-11-23",
-    expiresAt: "2026-12-23",
-    applyUrl:
-      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-auxiliar-de-almacen-sin-experiencia-zona-monterrey-en-monterrey-0CD310B9CA78C2E861373E686DCF3405",
-    source: "Computrabajo",
-  },
-  {
-    id: "atento-ejecutivo-bancario-cdmx",
-    title: "Ejecutivo Telefónico Bancario Atención a Clientes Sin Experiencia",
-    company: "Atento Servicios SA de CV",
-    city: "cdmx",
-    category: "atencion-clientes",
-    salaryMin: 9966,
-    salaryMax: 9966,
-    salaryCurrency: "MXN",
-    type: "Tiempo completo",
-    experience: "Sin experiencia",
-    postedAt: "2026-12-01",
-    expiresAt: "2026-12-31",
-    applyUrl:
-      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-ejecutivo-telefonico-bancario-atencion-a-clientes-sin-experiencia-atencion-al-cliente-en-cuauhtemoc-0313D44AE2B49E7A61373E686DCF3405",
-    source: "Computrabajo",
-  },
-  {
     id: "marti-vendedor-comisionista-gdl",
     title: "Vendedor Comisionista sin experiencia - Plaza México",
     company: "Grupo Martí",
@@ -298,6 +241,74 @@ export const CURATED_JOBS: readonly JobListing[] = [
     expiresAt: "2026-12-27",
     applyUrl:
       "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-vendedor-lids-galerias-monterrey-en-monterrey-1F8FCC11D87E58BB61373E686DCF3405",
+    source: "Computrabajo",
+  },
+  {
+    id: "atento-bancaria-prestaciones-cdmx",
+    title: "Atención al Cliente Bancaria Sin Experiencia Prestaciones Superiores",
+    company: "Atento Servicios SA de CV",
+    city: "cdmx",
+    category: "atencion-clientes",
+    salaryMin: 9967,
+    salaryMax: 9967,
+    salaryCurrency: "MXN",
+    type: "Tiempo completo",
+    experience: "Sin experiencia",
+    postedAt: "2026-12-03",
+    expiresAt: "2027-01-02",
+    applyUrl:
+      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-atencion-al-cliente-bancaria-sin-experiencia-prestaciones-superiores-atencion-al-cliente-en-venustiano-carranza-43ECBA25F831A68A61373E686DCF3405",
+    source: "Computrabajo",
+  },
+  {
+    id: "axo-promoda-mty",
+    title: "Vendedor de tienda departamental Promoda Cumbres",
+    company: "Grupo Axo",
+    city: "monterrey",
+    category: "ventas",
+    salaryMin: 9585,
+    salaryMax: 9585,
+    salaryCurrency: "MXN",
+    type: "Medio tiempo",
+    experience: "Sin experiencia",
+    postedAt: "2026-12-03",
+    expiresAt: "2027-01-02",
+    applyUrl:
+      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-vendedor-de-tienda-departamental-promoda-cumbres-sin-experiencia-medio-tiempo-en-monterrey-927E2CC69A74647C61373E686DCF3405",
+    source: "Computrabajo",
+  },
+  {
+    id: "megacable-internet-gdl",
+    title: "Vendedor de servicio de internet - sin experiencia",
+    company: "Megacable",
+    city: "guadalajara",
+    category: "ventas",
+    salaryMin: 9451,
+    salaryMax: 9451,
+    salaryCurrency: "MXN",
+    type: "Tiempo completo",
+    experience: "Sin experiencia",
+    postedAt: "2026-11-27",
+    expiresAt: "2026-12-27",
+    applyUrl:
+      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-vendedor-de-servicio-de-internet-sin-experiencia-en-guadalajara-538C99421449585961373E686DCF3405",
+    source: "Computrabajo",
+  },
+  {
+    id: "cva-asesor-ventas-jr-mty",
+    title: "Asesor (a) de Ventas Jr – TI (No necesitas experiencia)",
+    company: "Grupo CVA S.A. de C.V.",
+    city: "monterrey",
+    category: "ventas",
+    salaryMin: 13000,
+    salaryMax: 13000,
+    salaryCurrency: "MXN",
+    type: "Tiempo completo",
+    experience: "Sin experiencia en ventas",
+    postedAt: "2026-11-30",
+    expiresAt: "2026-12-30",
+    applyUrl:
+      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-asesor-a-de-ventas-jr-ti-no-necesitas-experiencia-en-san-pedro-garza-garcia-6C78C5516BB5C12161373E686DCF3405",
     source: "Computrabajo",
   },
 ] as const;
