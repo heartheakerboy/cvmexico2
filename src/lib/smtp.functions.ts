@@ -9,9 +9,21 @@ import {
 } from "./smtp.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
+// Admin-only guard for broadcast/SMTP server functions. Login alone is
+// NOT enough: without this, any free account could call these directly.
+async function assertAdmin(context: { supabase: any; userId: string }) {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId,
+    _role: "admin",
+  });
+  if (!isAdmin) throw new Error("Forbidden: admin only");
+}
+
+
 export const getAdminSmtpConfig = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
     const config = await getSmtpSettings();
     return {
       ...config,
@@ -24,7 +36,8 @@ export const getAdminSmtpConfig = createServerFn({ method: "GET" })
 export const saveAdminSmtpConfig = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: Partial<SmtpSettings>) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
     await saveSmtpSettings(data);
     return { ok: true, success: true, message: "Configuración SMTP guardada exitosamente" };
   });
@@ -32,7 +45,8 @@ export const saveAdminSmtpConfig = createServerFn({ method: "POST" })
 export const lookupMxRecord = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { domain: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
     const cleanDomain = data.domain.replace(/^.*@/, "").trim().toLowerCase();
     try {
       const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${cleanDomain}&type=MX`, {
@@ -63,7 +77,8 @@ export const sendTestSmtpEmail = createServerFn({ method: "POST" })
       customSettings?: Partial<SmtpSettings>;
     }) => data
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
     const targetRecipient = (data.recipient || data.to || "").trim();
     const customSettings = data.customSettings;
 
@@ -396,3 +411,4 @@ export const resendVerificationEmail = createServerFn({ method: "POST" })
 
     return genericReply;
   });
+
