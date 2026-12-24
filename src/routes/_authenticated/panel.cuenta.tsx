@@ -76,14 +76,41 @@ function CuentaPage() {
     const id = userRes.user?.id ?? null;
     setUid(id);
     if (!id) return setLoading(false);
-    const [{ data: prof }, { data: inv }, { data: bill }, { data: redeem }, { data: plans }] = await Promise.all([
-      supabase.from("profiles").select("plan").eq("id", id).maybeSingle(),
+    const [{ data: profRow, error: profError }, { data: inv }, { data: bill }, { data: redeem }, { data: plans }] = await Promise.all([
+      supabase.from("profiles").select("plan, pro_until").eq("id", id).maybeSingle(),
       supabase.from("invoices").select("*").order("issued_at", { ascending: false }),
       supabase.from("billing_details").select("*").eq("user_id", id).maybeSingle(),
       supabase.from("coupon_redemptions").select("coupons(code, percent_off)").order("created_at", { ascending: false }).limit(1),
       supabase.from("plans").select("*").eq("active", true).order("sort_order"),
     ]);
-    if (prof) setPlan((prof.plan as Plan) ?? "free");
+    // Fall back to plan-only if pro_until column does not exist yet
+    // (migration not run), so Pro users never see Free by mistake.
+    let prof: { plan: string; pro_until?: string | null } | null = profRow;
+    if (!prof && profError) {
+      const { data: fallback } = await supabase
+        .from("profiles")
+        .select("plan")
+        .eq("id", id)
+        .maybeSingle();
+      prof = fallback;
+    }
+    if (prof) {
+      const expired =
+        prof.plan === "pro" &&
+        prof.pro_until &&
+        new Date(prof.pro_until).getTime() < Date.now();
+      if (expired) {
+        // Manual grant past its pro_until date: downgrade now instead of
+        // waiting for the daily expire-manual-pro job.
+        await supabase
+          .from("profiles")
+          .update({ plan: "free", pro_until: null })
+          .eq("id", id);
+        setPlan("free");
+      } else {
+        setPlan((prof.plan as Plan) ?? "free");
+      }
+    }
     setInvoices((inv as Invoice[]) ?? []);
     if (plans) setDbPlans(plans.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] })) as DbPlan[]);
     if (bill) setBilling({
@@ -111,7 +138,10 @@ function CuentaPage() {
       return;
     }
 
-    const { error } = await supabase.from("profiles").update({ plan: next }).eq("id", uid);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ plan: next, pro_until: null })
+      .eq("id", uid);
     if (error) return toast.error(t("panel.cuenta.planUpdateError"));
     setPlan(next);
     setUpgradeOpen(false); setCancelOpen(false);
@@ -313,3 +343,4 @@ function CuentaPage() {
     </div>
   );
 }
+
