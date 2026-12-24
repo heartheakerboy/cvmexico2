@@ -3,6 +3,17 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendEmail } from "./smtp.server";
 
+// Admin-only guard for broadcast/SMTP server functions. Login alone is
+// NOT enough: without this, any free account could call these directly.
+async function assertAdmin(context: { supabase: any; userId: string }) {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId,
+    _role: "admin",
+  });
+  if (!isAdmin) throw new Error("Forbidden: admin only");
+}
+
+
 export type AudienceFilters = {
   plan?: "all" | "free" | "pro";
   activity?: "all" | "active" | "inactive";
@@ -58,7 +69,8 @@ async function getSuppressionList(): Promise<string[]> {
 // 1. Get Broadcasts Overview & List
 export const getBroadcastsData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
     const { data: broadcasts, error: bErr } = await supabaseAdmin
       .from("email_broadcasts" as any)
       .select("*")
@@ -142,10 +154,9 @@ export const getBroadcastsData = createServerFn({ method: "GET" })
   });
 
 // 2. Audience Evaluation & Target Filtering
-export const evaluateAudience = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .validator((filters: AudienceFilters) => filters)
-  .handler(async ({ data: filters }) => {
+// Core logic shared by the guarded server fn below and launchCampaign
+// (which must not go through the admin-guarded wrapper internally).
+async function computeAudience(filters: AudienceFilters) {
     const suppressions = await getSuppressionList();
 
     let query = supabaseAdmin
@@ -244,15 +255,28 @@ export const evaluateAudience = createServerFn({ method: "POST" })
       esCount,
       enCount,
       suppressedCount,
+      // Preview sample for the admin UI only — launchCampaign must use
+      // `recipients` (the full eligible list), never this sample.
       sampleRecipients: eligibleList.slice(0, 50),
+      recipients: eligibleList,
     };
+}
+
+export const evaluateAudience = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((filters: AudienceFilters) => filters)
+  .handler(async ({ data: filters, context }) => {
+    await assertAdmin(context);
+    const { recipients: _recipients, ...preview } = await computeAudience(filters);
+    return preview;
   });
 
 // 3. Search Recipients by Name or Email
 export const searchUsersForBroadcast = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { query: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
     const q = (data.query || "").trim();
     if (!q) return [];
 
@@ -270,7 +294,8 @@ export const searchUsersForBroadcast = createServerFn({ method: "POST" })
 export const saveCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: CampaignData) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
     const payloadBody = JSON.stringify({
       name: data.name,
       previewText: data.previewText,
@@ -320,7 +345,8 @@ export const saveCampaign = createServerFn({ method: "POST" })
 export const sendTestBroadcast = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { campaign: CampaignData; testEmail: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
     const { campaign, testEmail } = data;
     if (!testEmail || !testEmail.includes("@")) {
       throw new Error("Ingresa un correo de prueba válido.");
@@ -390,7 +416,8 @@ export const sendTestBroadcast = createServerFn({ method: "POST" })
 export const launchCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { campaignId: string; confirmDuplicate?: boolean }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
     const { campaignId, confirmDuplicate } = data;
 
     const { data: b, error } = await supabaseAdmin
@@ -431,8 +458,8 @@ export const launchCampaign = createServerFn({ method: "POST" })
       .eq("id", campaignId);
 
     const filters: AudienceFilters = meta.filters || {};
-    const audienceRes = await evaluateAudience({ data: filters });
-    const recipients = audienceRes.sampleRecipients;
+    const audienceRes = await computeAudience(filters);
+    const recipients = audienceRes.recipients;
 
     await supabaseAdmin
       .from("email_broadcasts" as any)
@@ -535,7 +562,8 @@ export const launchCampaign = createServerFn({ method: "POST" })
 export const deleteCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { id: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
     const { error } = await supabaseAdmin
       .from("email_broadcasts" as any)
       .delete()
@@ -547,7 +575,8 @@ export const deleteCampaign = createServerFn({ method: "POST" })
 // 8. Subscribers & Suppression Management
 export const getSubscribersOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
     const suppressions = await getSuppressionList();
 
     const { data: profiles, error } = await supabaseAdmin
@@ -584,7 +613,8 @@ export const getSubscribersOverview = createServerFn({ method: "GET" })
 export const toggleSuppression = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { email: string; suppress: boolean }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
     const targetEmail = data.email.toLowerCase().trim();
     const current = await getSuppressionList();
 
@@ -632,3 +662,4 @@ export const publicUnsubscribe = createServerFn({ method: "POST" })
 
     return { ok: true, success: true };
   });
+
