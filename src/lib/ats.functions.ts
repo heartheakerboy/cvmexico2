@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateText } from "ai";
 import { z } from "zod";
 import { getAiProvider } from "./ai-gateway.server";
+import { recordAiUsage } from "./ai-usage-log";
 
 const AtsInput = z.object({
   resumeText: z.string().min(1),
@@ -20,8 +21,10 @@ const AtsSchema = z.object({
 export const analyzeAts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => AtsInput.parse(data))
-  .handler(async ({ data }) => {
-    const { model } = await getAiProvider();
+  .handler(async ({ data, context }) => {
+    const { enforceAiDailyLimit } = await import("./ai-limit.server");
+    await enforceAiDailyLimit(context.userId);
+    const { model, name: activeModel } = await getAiProvider();
     const prompt = `Eres un experto en sistemas ATS (Applicant Tracking Systems) del mercado laboral mexicano. Analiza el siguiente currículum y evalúa su compatibilidad con los filtros ATS.
 ${data.jobDescription ? `Descripción del puesto objetivo:\n${data.jobDescription}\n` : ""}
 Currículum:
@@ -39,9 +42,17 @@ Responde todo en español de México.
 Responde ÚNICAMENTE con un objeto JSON válido (sin markdown, sin explicaciones) con esta forma exacta:
 {"score":0,"summary":"","strengths":[""],"improvements":[""],"missingKeywords":[""]}`;
 
-    const { text } = await generateText({
+    const started = Date.now();
+    const { text, usage } = await generateText({
       model,
       prompt,
+    });
+    await recordAiUsage(context.supabase, {
+      userId: context.userId,
+      feature: "ats_panel",
+      model: activeModel,
+      usage,
+      responseMs: Date.now() - started,
     });
 
     const parsed = AtsSchema.safeParse(extractJson(text));
@@ -122,7 +133,17 @@ export const analyzePublicAts = createServerFn({ method: "POST" })
     const readingTime = Math.max(1, Math.round(wordCount / 200));
 
     try {
-      const { model } = await getAiProvider();
+      // Public endpoint: cap AI spend per IP per day. Over the limit we
+      // throw into the catch below and serve the heuristic audit instead,
+      // so the tool keeps working without costing AI calls.
+      const { checkPublicRateLimit, clientIp, PUBLIC_ATS_DAILY_LIMIT } =
+        await import("./ai-limit.server");
+      const withinLimit = await checkPublicRateLimit(
+        `ats-public:${clientIp()}`,
+        PUBLIC_ATS_DAILY_LIMIT,
+      );
+      if (!withinLimit) throw new Error("public_ats_rate_limited");
+      const { model, name: activeModel } = await getAiProvider();
       const prompt = `Eres un auditor sénior de sistemas ATS (Applicant Tracking Systems como Workday, Taleo, SuccessFactors, OCCMundial, LinkedIn Recruiter) especializado en el mercado laboral mexicano.
 Audita a fondo el siguiente currículum. Si se incluye vacante objetivo, evalúa la afinidad exacta de palabras clave.
 
@@ -179,9 +200,17 @@ Debes responder ÚNICAMENTE con un JSON válido estricto (sin código markdown n
   "targetRole": "${data.jobDescription ? "Vacante personalizada" : "Perfil general"}"
 }`;
 
-      const { text } = await generateText({
+      const started = Date.now();
+      const { text, usage } = await generateText({
         model,
         prompt,
+      });
+      const { logPublicAiUsage } = await import("./ai-limit.server");
+      await logPublicAiUsage({
+        feature: "ats_public",
+        model: activeModel,
+        usage,
+        responseMs: Date.now() - started,
       });
 
       const parsed = PublicAtsSchema.safeParse(extractJson(text));
@@ -605,6 +634,29 @@ export const sendAtsReportEmail = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     try {
+      // Public endpoint: cap report emails per IP and per recipient per
+      // day so it cannot be used to spam other people's inboxes.
+      const {
+        checkPublicRateLimit,
+        clientIp,
+        ATS_EMAIL_DAILY_LIMIT,
+        ATS_EMAIL_PER_RECIPIENT_DAILY_LIMIT,
+      } = await import("./ai-limit.server");
+      const ipOk = await checkPublicRateLimit(
+        `ats-email:${clientIp()}`,
+        ATS_EMAIL_DAILY_LIMIT,
+      );
+      const recipientOk = await checkPublicRateLimit(
+        `ats-email-to:${data.email.toLowerCase()}`,
+        ATS_EMAIL_PER_RECIPIENT_DAILY_LIMIT,
+      );
+      if (!ipOk || !recipientOk) {
+        return {
+          success: false,
+          message:
+            "Alcanzaste el límite diario de reportes por correo. Inténtalo mañana o crea tu cuenta gratuita.",
+        };
+      }
       const { sendTemplateEmail } = await import("./smtp.server");
       const html = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 16px;">

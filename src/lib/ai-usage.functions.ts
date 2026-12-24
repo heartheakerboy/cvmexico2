@@ -53,6 +53,10 @@ export type AiUsageOverview = {
   features: {
     feature: string;
     requests: number;
+    today: number;
+    week: number;
+    month: number;
+    share: number;
     tokens: number;
     avgTokens: number;
     cost: number;
@@ -93,7 +97,7 @@ export const getAiUsageOverview = createServerFn({ method: "GET" })
     const monthlyMap = new Map<string, { requests: number; tokens: number; cost: number }>();
     const featMap = new Map<
       string,
-      { requests: number; tokens: number; cost: number; ok: number; ms: number }
+      { requests: number; today: number; week: number; month: number; tokens: number; cost: number; ok: number; ms: number }
     >();
     const countryMap = new Map<string, number>();
 
@@ -116,8 +120,11 @@ export const getAiUsageOverview = createServerFn({ method: "GET" })
       mm.requests++; mm.tokens += l.total_tokens; mm.cost += Number(l.cost);
       monthlyMap.set(mk, mm);
 
-      const f = featMap.get(l.feature) ?? { requests: 0, tokens: 0, cost: 0, ok: 0, ms: 0 };
+      const f = featMap.get(l.feature) ?? { requests: 0, today: 0, week: 0, month: 0, tokens: 0, cost: 0, ok: 0, ms: 0 };
       f.requests++; f.tokens += l.total_tokens; f.cost += Number(l.cost);
+      if (dayKey(c) === todayKey) f.today++;
+      if (c >= weekAgo) f.week++;
+      if (c >= monthAgo) f.month++;
       f.ok += l.status === "success" ? 1 : 0; f.ms += l.response_ms;
       featMap.set(l.feature, f);
 
@@ -153,6 +160,10 @@ export const getAiUsageOverview = createServerFn({ method: "GET" })
       .map(([feature, f]) => ({
         feature,
         requests: f.requests,
+        today: f.today,
+        week: f.week,
+        month: f.month,
+        share: logs.length ? (f.requests / logs.length) * 100 : 0,
         tokens: f.tokens,
         avgTokens: f.requests ? Math.round(f.tokens / f.requests) : 0,
         cost: f.cost,
@@ -483,3 +494,4 @@ export const getUserCreditHistory = createServerFn({ method: "POST" })
       .limit(100);
     return rows ?? [];
   });
+

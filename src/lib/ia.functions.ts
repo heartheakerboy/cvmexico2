@@ -43,6 +43,8 @@ export const generateResume = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => GenerateInput.parse(data))
   .handler(async ({ data, context }) => {
+    const { enforceAiDailyLimit } = await import("./ai-limit.server");
+    await enforceAiDailyLimit(context.userId);
     const { model, name: activeModel } = await getAiProvider();
     const prompt = `Eres un experto en recursos humanos del mercado laboral mexicano. Crea el contenido de un currículum profesional para el siguiente perfil.
 Puesto objetivo: ${data.role}
@@ -109,6 +111,8 @@ export const improveText = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => ImproveInput.parse(data))
   .handler(async ({ data, context }) => {
+    const { enforceAiDailyLimit } = await import("./ai-limit.server");
+    await enforceAiDailyLimit(context.userId);
     const { model, name: activeModel } = await getAiProvider();
     const started = Date.now();
     const { text, usage } = await generateText({

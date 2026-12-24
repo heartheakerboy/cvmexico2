@@ -111,6 +111,8 @@ export const assistWrite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => AssistInput.parse(data))
   .handler(async ({ data, context }) => {
+    const { enforceAiDailyLimit } = await import("./ai-limit.server");
+    await enforceAiDailyLimit(context.userId);
     const { model, name: activeModel } = await getAiProvider();
 
     const c = data.context;

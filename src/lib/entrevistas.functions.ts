@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateText } from "ai";
 import { z } from "zod";
 import { getAiProvider } from "./ai-gateway.server";
+import { recordAiUsage } from "./ai-usage-log";
 
 const categoryLabels: Record<string, string> = {
   rol: "preguntas específicas del rol/puesto",
@@ -21,8 +22,10 @@ const QuestionsInput = z.object({
 export const generateQuestions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => QuestionsInput.parse(data))
-  .handler(async ({ data }) => {
-    const { model } = await getAiProvider();
+  .handler(async ({ data, context }) => {
+    const { enforceAiDailyLimit } = await import("./ai-limit.server");
+    await enforceAiDailyLimit(context.userId);
+    const { model, name: activeModel } = await getAiProvider();
     const isEn = data.lang === "en";
     const prompt = isEn
       ? `You are an expert recruiter for the Mexican job market. Generate 6 ${
@@ -50,9 +53,17 @@ Requisitos:
 - En español de México, claras y directas.
 - Devuelve ÚNICAMENTE un arreglo JSON de strings, sin markdown ni explicaciones. Ejemplo: ["Pregunta 1","Pregunta 2"]`;
 
-    const { text } = await generateText({
+    const started = Date.now();
+    const { text, usage } = await generateText({
       model,
       prompt,
+    });
+    await recordAiUsage(context.supabase, {
+      userId: context.userId,
+      feature: "interview_questions",
+      model: activeModel,
+      usage,
+      responseMs: Date.now() - started,
     });
 
     const parsed = z.array(z.string()).safeParse(extractJson(text));
@@ -70,8 +81,10 @@ const FeedbackInput = z.object({
 export const evaluateAnswer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => FeedbackInput.parse(data))
-  .handler(async ({ data }) => {
-    const { model } = await getAiProvider();
+  .handler(async ({ data, context }) => {
+    const { enforceAiDailyLimit } = await import("./ai-limit.server");
+    await enforceAiDailyLimit(context.userId);
+    const { model, name: activeModel } = await getAiProvider();
     const isEn = data.lang === "en";
     const prompt = isEn
       ? `You are an interview coach for the Mexican job market. Evaluate the candidate's answer to an interview question.
@@ -91,9 +104,17 @@ Devuelve ÚNICAMENTE un objeto JSON válido (sin markdown) con esta forma exacta
 {"score":0,"strengths":[""],"improvements":[""],"modelAnswer":""}
 donde score es un número del 0 al 100, strengths y improvements son arreglos de 2-3 frases breves en español de México, y modelAnswer es un ejemplo de respuesta ideal de 2-4 frases.`;
 
-    const { text } = await generateText({
+    const started = Date.now();
+    const { text, usage } = await generateText({
       model,
       prompt,
+    });
+    await recordAiUsage(context.supabase, {
+      userId: context.userId,
+      feature: "interview_evaluate",
+      model: activeModel,
+      usage,
+      responseMs: Date.now() - started,
     });
 
     const FeedbackSchema = z.object({
@@ -121,8 +142,10 @@ const MockInput = z.object({
 export const generateMockInterview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => MockInput.parse(data))
-  .handler(async ({ data }) => {
-    const { model } = await getAiProvider();
+  .handler(async ({ data, context }) => {
+    const { enforceAiDailyLimit } = await import("./ai-limit.server");
+    await enforceAiDailyLimit(context.userId);
+    const { model, name: activeModel } = await getAiProvider();
     const isEn = data.lang === "en";
     const prompt = isEn
       ? `You are an expert recruiter for the Mexican job market. Simulate a full interview by generating 8 questions mixing: opener/HR, role-specific, technical, and behavioral (STAR method) questions, in a natural interview order.
@@ -142,9 +165,17 @@ Requisitos:
 - En español de México, claras y directas.
 - Devuelve ÚNICAMENTE un arreglo JSON de strings, sin markdown ni explicaciones. Ejemplo: ["Pregunta 1","Pregunta 2"]`;
 
-    const { text } = await generateText({
+    const started = Date.now();
+    const { text, usage } = await generateText({
       model,
       prompt,
+    });
+    await recordAiUsage(context.supabase, {
+      userId: context.userId,
+      feature: "mock_interview",
+      model: activeModel,
+      usage,
+      responseMs: Date.now() - started,
     });
 
     const parsed = z.array(z.string()).safeParse(_extractJson(text));

@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateText } from "ai";
 import { z } from "zod";
 import { getAiProvider } from "./ai-gateway.server";
+import { recordAiUsage } from "./ai-usage-log";
 
 const prompts: Record<string, (i: ToolInput) => string> = {
   resumen: (i) =>
@@ -57,11 +58,21 @@ type ToolInput = z.infer<typeof ToolInputSchema>;
 export const generateTool = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => ToolInputSchema.parse(data))
-  .handler(async ({ data }) => {
-    const { model } = await getAiProvider();
-    const { text } = await generateText({
+  .handler(async ({ data, context }) => {
+    const { enforceAiDailyLimit } = await import("./ai-limit.server");
+    await enforceAiDailyLimit(context.userId);
+    const { model, name: activeModel } = await getAiProvider();
+    const started = Date.now();
+    const { text, usage } = await generateText({
       model,
       prompt: prompts[data.tool](data),
+    });
+    await recordAiUsage(context.supabase, {
+      userId: context.userId,
+      feature: `tool_${data.tool}`,
+      model: activeModel,
+      usage,
+      responseMs: Date.now() - started,
     });
 
     const isList = data.tool === "habilidades" || data.tool === "titulares";
@@ -89,3 +100,4 @@ function extractJson(text: string): unknown {
     }
   }
 }
+
