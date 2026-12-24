@@ -249,12 +249,7 @@ export type AiUserRow = {
   cost: number;
   lastRequest: string | null;
   topFeature: string;
-  unlimited: boolean;
   disabled: boolean;
-  dailyLimit: number | null;
-  monthlyLimit: number | null;
-  lifetimeLimit: number | null;
-  bonusCredits: number;
 };
 
 export const getAiUserUsage = createServerFn({ method: "GET" })
@@ -319,12 +314,7 @@ export const getAiUserUsage = createServerFn({ method: "GET" })
         cost: a?.cost ?? 0,
         lastRequest: a?.last ?? null,
         topFeature,
-        unlimited: lim?.unlimited ?? false,
         disabled: lim?.disabled ?? false,
-        dailyLimit: lim?.daily_limit ?? null,
-        monthlyLimit: lim?.monthly_limit ?? null,
-        lifetimeLimit: lim?.lifetime_limit ?? null,
-        bonusCredits: lim?.bonus_credits ?? 0,
       };
     }).sort((a, b) => b.totalRequests - a.totalRequests);
   });
@@ -387,111 +377,20 @@ export const getAiRequestHistory = createServerFn({ method: "POST" })
     return { rows: enriched, total: count ?? enriched.length };
   });
 
-const CreditInput = z.object({
-  userId: z.string().uuid(),
-  action: z.enum([
-    "add_credits",
-    "remove_credits",
-    "reset_usage",
-    "set_limits",
-    "enable_unlimited",
-    "disable_unlimited",
-    "disable_access",
-    "enable_access",
-    "bonus_credits",
-    "send_warning",
-  ]),
-  amount: z.number().int().optional(),
-  dailyLimit: z.number().int().nullable().optional(),
-  monthlyLimit: z.number().int().nullable().optional(),
-  lifetimeLimit: z.number().int().nullable().optional(),
-  note: z.string().optional().default(""),
-});
-
-export const manageAiCredit = createServerFn({ method: "POST" })
+// The only per-user AI override: block/unblock a user (abuse switch).
+// There is no credit system; daily limits come from the plan alone
+// (see ai-limit.server.ts).
+export const setAiAccessBlocked = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => CreditInput.parse(d))
+  .inputValidator((d: unknown) =>
+    z.object({ userId: z.string().uuid(), blocked: z.boolean() }).parse(d),
+  )
   .handler(async ({ data, context }): Promise<{ ok: true }> => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const { data: existing } = await supabaseAdmin
+    const { error } = await supabaseAdmin
       .from("ai_user_limits")
-      .select("*")
-      .eq("user_id", data.userId)
-      .maybeSingle();
-    const cur: any = existing ?? {
-      user_id: data.userId, daily_limit: null, monthly_limit: null,
-      lifetime_limit: null, bonus_credits: 0, unlimited: false, disabled: false,
-    };
-
-    switch (data.action) {
-      case "add_credits":
-      case "bonus_credits":
-        cur.bonus_credits = (cur.bonus_credits ?? 0) + (data.amount ?? 0);
-        break;
-      case "remove_credits":
-        cur.bonus_credits = Math.max(0, (cur.bonus_credits ?? 0) - (data.amount ?? 0));
-        break;
-      case "set_limits":
-        cur.daily_limit = data.dailyLimit ?? null;
-        cur.monthly_limit = data.monthlyLimit ?? null;
-        cur.lifetime_limit = data.lifetimeLimit ?? null;
-        break;
-      case "enable_unlimited":
-        cur.unlimited = true;
-        break;
-      case "disable_unlimited":
-        cur.unlimited = false;
-        break;
-      case "disable_access":
-        cur.disabled = true;
-        break;
-      case "enable_access":
-        cur.disabled = false;
-        break;
-      case "reset_usage":
-        await supabaseAdmin.from("ai_usage_logs").delete().eq("user_id", data.userId);
-        break;
-      case "send_warning":
-        break;
-    }
-
-    if (data.action !== "reset_usage" && data.action !== "send_warning") {
-      await supabaseAdmin.from("ai_user_limits").upsert({
-        user_id: cur.user_id,
-        daily_limit: cur.daily_limit,
-        monthly_limit: cur.monthly_limit,
-        lifetime_limit: cur.lifetime_limit,
-        bonus_credits: cur.bonus_credits,
-        unlimited: cur.unlimited,
-        disabled: cur.disabled,
-      });
-    }
-
-    await supabaseAdmin.from("ai_credit_events").insert({
-      user_id: data.userId,
-      admin_id: context.userId,
-      action: data.action,
-      amount: data.amount ?? null,
-      note: data.note || null,
-    });
-
+      .upsert({ user_id: data.userId, disabled: data.blocked });
+    if (error) throw error;
     return { ok: true };
   });
-
-export const getUserCreditHistory = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ userId: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows } = await supabaseAdmin
-      .from("ai_credit_events")
-      .select("*")
-      .eq("user_id", data.userId)
-      .order("created_at", { ascending: false })
-      .limit(100);
-    return rows ?? [];
-  });
-

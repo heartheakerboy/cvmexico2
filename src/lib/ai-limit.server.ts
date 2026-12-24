@@ -3,9 +3,8 @@
 // Logged-in AI tools call enforceAiDailyLimit() before generating:
 //   - Free plan: FREE_DAILY_AI_LIMIT generations/day
 //   - Pro plan:  PRO_DAILY_AI_LIMIT generations/day (abuse guard)
-//   - Admin overrides in ai_user_limits win: disabled blocks, unlimited
-//     allows, daily_limit replaces the plan default, bonus_credits add
-//     extra daily allowance.
+//   - The only per-user override is the admin block switch
+//     (ai_user_limits.disabled) for abuse. There is no credit system.
 // Counting is atomic via the increment_ai_daily_usage RPC
 // (migration 20261224130000). If that migration has not run yet, the
 // check fails open with a warning so tools keep working.
@@ -43,19 +42,18 @@ export async function enforceAiDailyLimit(userId: string): Promise<void> {
     }
     const { data: lim } = await supabaseAdmin
       .from("ai_user_limits")
-      .select("daily_limit, bonus_credits, unlimited, disabled")
+      .select("disabled")
       .eq("user_id", userId)
       .maybeSingle();
 
     if (lim?.disabled) {
       limitError =
         "Tu acceso a las herramientas de IA está desactivado. Contacta a soporte si crees que es un error.";
-    } else if (!lim?.unlimited) {
+    } else {
       const isPro =
         prof?.plan === "pro" &&
         (!prof.pro_until || new Date(prof.pro_until).getTime() > Date.now());
-      const base = lim?.daily_limit ?? (isPro ? PRO_DAILY_AI_LIMIT : FREE_DAILY_AI_LIMIT);
-      const limit = base + (lim?.bonus_credits ?? 0);
+      const limit = isPro ? PRO_DAILY_AI_LIMIT : FREE_DAILY_AI_LIMIT;
       const { data: count, error } = await supabaseAdmin.rpc("increment_ai_daily_usage", {
         p_user_id: userId,
       });
