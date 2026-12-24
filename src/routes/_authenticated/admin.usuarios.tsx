@@ -31,6 +31,7 @@ type UserRow = {
   full_name: string | null;
   email: string | null;
   plan: string;
+  pro_until: string | null;
   created_at: string;
   isAdmin: boolean;
 };
@@ -44,10 +45,19 @@ function UsersPage() {
   const [page, setPage] = useState(0);
 
   async function load() {
-    const [{ data: profiles }, { data: roles }] = await Promise.all([
-      supabase.from("profiles").select("id, full_name, email, plan, created_at").order("created_at", { ascending: false }),
+    const [{ data: profileRows, error: profilesError }, { data: roles }] = await Promise.all([
+      supabase.from("profiles").select("id, full_name, email, plan, pro_until, created_at").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id, role"),
     ]);
+    // Fall back if pro_until column does not exist yet (migration not run).
+    let profiles = profileRows;
+    if (!profiles && profilesError) {
+      const { data: fallback } = await supabase
+        .from("profiles")
+        .select("id, full_name, email, plan, created_at")
+        .order("created_at", { ascending: false });
+      profiles = (fallback ?? []).map((p) => ({ ...p, pro_until: null }));
+    }
     const adminIds = new Set((roles ?? []).filter((r) => r.role === "admin").map((r) => r.user_id));
     setRows(
       (profiles ?? []).map((p) => ({
@@ -55,6 +65,7 @@ function UsersPage() {
         full_name: p.full_name,
         email: p.email,
         plan: p.plan,
+        pro_until: p.pro_until ?? null,
         created_at: p.created_at,
         isAdmin: adminIds.has(p.id),
       })),
@@ -83,9 +94,19 @@ function UsersPage() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
 
   async function setPlan(id: string, plan: "free" | "pro") {
-    const { error } = await supabase.from("profiles").update({ plan }).eq("id", id);
+    // Manual grants last 1 month: pro_until is the expiry the daily
+    // expire-manual-pro job (and the account page) checks. Paid plans
+    // keep pro_until null, so they are never expired by that job.
+    const proUntil =
+      plan === "pro"
+        ? new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString()
+        : null;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ plan, pro_until: proUntil })
+      .eq("id", id);
     if (error) return toast.error("Could not update plan");
-    toast.success(plan === "pro" ? "Premium enabled" : "Premium removed");
+    toast.success(plan === "pro" ? "Premium enabled for 1 month" : "Premium removed");
     load();
   }
 
@@ -186,6 +207,9 @@ function UsersPage() {
                     {u.plan === "pro" ? (
                       <Badge className="gap-1 bg-primary/15 text-primary hover:bg-primary/15">
                         <Crown className="h-3 w-3" /> Pro
+                        {u.pro_until
+                          ? ` · until ${new Date(u.pro_until).toLocaleDateString("en-US")}`
+                          : ""}
                       </Badge>
                     ) : (
                       <Badge variant="secondary" className="gap-1">
@@ -219,7 +243,7 @@ function UsersPage() {
                           </DropdownMenuItem>
                         ) : (
                           <DropdownMenuItem onClick={() => setPlan(u.id, "pro")}>
-                            Give Premium
+                            Give Premium (1 month)
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />

@@ -225,11 +225,15 @@ async function handleLemonSqueezyWebhook(request: Request): Promise<Response> {
     const isUpgrade = !status || status === "active" || status === "on_trial";
 
     if (isUpgrade) {
-      // 1. Update user profile to pro
-      await supabase
+      // 1. Update user profile to pro. pro_until is cleared so a paid
+      // plan is never expired by the manual-grant expiry job.
+      const { error: upgradeError } = await supabase
         .from("profiles")
-        .update({ plan: "pro" })
+        .update({ plan: "pro", pro_until: null })
         .eq("id", userId);
+      if (upgradeError) {
+        await supabase.from("profiles").update({ plan: "pro" }).eq("id", userId);
+      }
 
       // 2. Log invoice
       const amount = typeof attr.total === "number" ? attr.total / 100 : (attr.price / 100 || 149);
@@ -275,17 +279,23 @@ async function handleLemonSqueezyWebhook(request: Request): Promise<Response> {
       }
     } else if (status === "expired" || status === "unpaid") {
       // Demote to free if unpaid or expired
-      await supabase
+      const { error: demoteError } = await supabase
         .from("profiles")
-        .update({ plan: "free" })
+        .update({ plan: "free", pro_until: null })
         .eq("id", userId);
+      if (demoteError) {
+        await supabase.from("profiles").update({ plan: "free" }).eq("id", userId);
+      }
     }
   } else if (eventName === "subscription_expired" || eventName === "subscription_unpaid") {
     // Demote to free
-    await supabase
+    const { error: demoteError } = await supabase
       .from("profiles")
-      .update({ plan: "free" })
+      .update({ plan: "free", pro_until: null })
       .eq("id", userId);
+    if (demoteError) {
+      await supabase.from("profiles").update({ plan: "free" }).eq("id", userId);
+    }
   }
 
   return new Response("Webhook processed", { status: 200 });
@@ -397,3 +407,4 @@ export default {
     }
   },
 };
+
