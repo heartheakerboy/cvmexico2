@@ -56,6 +56,18 @@ const FEATURE_LABELS: Record<string, string> = {
   generate: "Generate",
   continue: "Continue",
   quantify: "Quantify",
+  tool_resumen: "Tool: Resumen profesional",
+  tool_objetivos: "Tool: Objetivos",
+  tool_habilidades: "Tool: Habilidades",
+  tool_titulares: "Tool: Titulares",
+  "tool_carta-renuncia": "Tool: Carta de renuncia",
+  "tool_carta-recomendacion": "Tool: Carta de recomendación",
+  "tool_descripcion-puesto": "Tool: Descripción de puesto",
+  interview_questions: "Entrevistas: Preguntas",
+  interview_evaluate: "Entrevistas: Evaluación",
+  mock_interview: "Entrevistas: Simulador",
+  ats_panel: "ATS Checker (panel)",
+  ats_public: "ATS Checker (público)",
 };
 const featLabel = (f: string) => FEATURE_LABELS[f] ?? f;
 
@@ -126,7 +138,7 @@ function AiUsagePage() {
           <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="features">Features</TabsTrigger>
+          <TabsTrigger value="features">Tool Usage</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
         </TabsList>
 
@@ -615,8 +627,8 @@ function FeaturesTab() {
   function exportCsv() {
     downloadCsv(
       "usage-by-feature.csv",
-      ["Feature", "Requests", "Tokens", "Avg Tokens", "Cost", "Success Rate", "Avg Time (ms)"],
-      features.map((f) => [featLabel(f.feature), f.requests, f.tokens, f.avgTokens, f.cost.toFixed(6), `${f.successRate.toFixed(1)}%`, f.avgMs]),
+      ["Rank", "Tool / Feature", "Share %", "Today", "Week", "Month", "Requests", "Tokens", "Avg Tokens", "Cost", "Success Rate", "Avg Time (ms)"],
+      features.map((f, i) => [i + 1, featLabel(f.feature), `${f.share.toFixed(1)}%`, f.today, f.week, f.month, f.requests, f.tokens, f.avgTokens, f.cost.toFixed(6), `${f.successRate.toFixed(1)}%`, f.avgMs]),
     );
   }
 
@@ -629,7 +641,12 @@ function FeaturesTab() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Feature</TableHead>
+              <TableHead className="w-12">#</TableHead>
+              <TableHead>Tool / Feature</TableHead>
+              <TableHead className="text-right">Share</TableHead>
+              <TableHead className="text-right">Today</TableHead>
+              <TableHead className="text-right">Week</TableHead>
+              <TableHead className="text-right">Month</TableHead>
               <TableHead className="text-right">Requests</TableHead>
               <TableHead className="text-right">Tokens</TableHead>
               <TableHead className="text-right">Avg Tokens</TableHead>
@@ -640,10 +657,18 @@ function FeaturesTab() {
           </TableHeader>
           <TableBody>
             {features.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">No feature data yet.</TableCell></TableRow>
-            ) : features.map((f) => (
+              <TableRow><TableCell colSpan={12} className="py-10 text-center text-sm text-muted-foreground">No feature data yet.</TableCell></TableRow>
+            ) : features.map((f, i) => (
               <TableRow key={f.feature}>
-                <TableCell className="font-medium">{featLabel(f.feature)}</TableCell>
+                <TableCell className="tabular-nums text-muted-foreground">{i + 1}</TableCell>
+                <TableCell className="font-medium">
+                  {featLabel(f.feature)}
+                  {i === 0 ? <Badge className="ml-2" variant="secondary">Most used</Badge> : null}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{f.share.toFixed(1)}%</TableCell>
+                <TableCell className="text-right tabular-nums">{num(f.today)}</TableCell>
+                <TableCell className="text-right tabular-nums">{num(f.week)}</TableCell>
+                <TableCell className="text-right tabular-nums">{num(f.month)}</TableCell>
                 <TableCell className="text-right tabular-nums">{num(f.requests)}</TableCell>
                 <TableCell className="text-right tabular-nums">{num(f.tokens)}</TableCell>
                 <TableCell className="text-right tabular-nums">{num(f.avgTokens)}</TableCell>
@@ -691,3 +716,4 @@ function AlertsTab() {
     </div>
   );
 }
+
