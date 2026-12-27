@@ -27,6 +27,14 @@ function Card({ children }: { children: React.ReactNode }) {
   return <div className="rounded-2xl border border-border bg-card p-5">{children}</div>;
 }
 
+// YouTube tutorials (@CVAImx), in the same order as panel.ayuda.video.1-4.
+const VIDEO_URLS = [
+  "https://youtu.be/4dLD0E8sKtM", // Crea tu CV en 5 minutos
+  "https://youtu.be/tj-xbPFRCZc", // Optimiza tu CV para ATS
+  "https://youtu.be/Gem00TtbnaI", // Escribe con IA
+  "https://youtu.be/_qDhXYbwRI8", // Prepárate para la entrevista
+];
+
 function AyudaPage() {
   const { t } = useSettings();
   // FIX-19: FAQ/video copy lives in the locale files now (panel.ayuda.faq.*,
@@ -38,6 +46,7 @@ function AyudaPage() {
   const videos = [1, 2, 3, 4].map((n) => ({
     t: t(`panel.ayuda.video.${n}.t`),
     d: t(`panel.ayuda.video.${n}.d`),
+    url: VIDEO_URLS[n - 1],
   }));
 
   const [form, setForm] = useState({ subject: "", message: "", priority: "medium" });
@@ -151,7 +160,13 @@ function AyudaPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {videos.map((v, i) => (
-              <div key={i} className="group cursor-pointer overflow-hidden rounded-xl border border-border">
+              <a
+                key={i}
+                href={v.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block cursor-pointer overflow-hidden rounded-xl border border-border"
+              >
                 <div className="flex aspect-video items-center justify-center bg-primary/5">
                   <PlayCircle className="h-10 w-10 text-primary/70 transition-transform group-hover:scale-110" />
                 </div>
@@ -159,7 +174,7 @@ function AyudaPage() {
                   <p className="text-sm font-medium">{v.t}</p>
                   <p className="text-xs text-muted-foreground">{v.d}</p>
                 </div>
-              </div>
+              </a>
             ))}
           </div>
         </Card>
