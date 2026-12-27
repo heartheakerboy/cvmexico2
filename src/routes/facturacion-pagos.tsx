@@ -31,7 +31,7 @@ function BillingPaymentsPageComponent() {
   const sections: TocSection[] = isEn
     ? [
         { id: "plans-pricing-overview", title: "1. Free vs. Pro Plans Overview" },
-        { id: "lemon-squeezy-mor", title: "2. Payment Processing via Dodo Payments" },
+        { id: "dodo-payments-mor", title: "2. Payment Processing via Dodo Payments" },
         { id: "card-security", title: "3. Card Security & Zero Card Data Stored" },
         { id: "billing-cycles-renewal", title: "4. Billing Cycles & Automatic Renewal" },
         { id: "easy-cancellation", title: "5. Effortless Cancellation Process" },
@@ -40,7 +40,7 @@ function BillingPaymentsPageComponent() {
       ]
     : [
         { id: "resumen-planes", title: "1. Comparativa de Plan Gratuito vs. Pro" },
-        { id: "lemon-squeezy-mor", title: "2. Procesamiento de pagos vía Dodo Payments" },
+        { id: "dodo-payments-mor", title: "2. Procesamiento de pagos vía Dodo Payments" },
         { id: "seguridad-bancaria", title: "3. Seguridad bancaria y no retención de tarjetas" },
         { id: "ciclos-renovacion", title: "4. Ciclos de facturación y renovación automática" },
         { id: "cancelacion-sencilla", title: "5. Proceso de cancelación sin fricción" },
@@ -135,7 +135,7 @@ function BillingPaymentsPageComponent() {
       </section>
 
       {/* 2. Dodo Payments */}
-      <section id={isEn ? "lemon-squeezy-mor" : "lemon-squeezy-mor"} className="space-y-4">
+      <section id={isEn ? "dodo-payments-mor" : "dodo-payments-mor"} className="space-y-4">
         <h2 className="text-xl md:text-2xl font-bold font-display text-foreground flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-primary" />
           {isEn ? "2. Payment Processing via Dodo Payments (Merchant of Record)" : "2. Procesamiento de Pagos vía Dodo Payments (Merchant of Record)"}
