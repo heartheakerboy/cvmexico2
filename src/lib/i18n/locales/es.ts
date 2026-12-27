@@ -1287,6 +1287,9 @@ const es = {
   "editor.templateHint": "Tus datos se conservan al cambiar de plantilla. Solo cambia el diseño.",
   "editor.uploadPhoto": "Subir foto",
   "editor.summaryPh": "Breve descripción de tu perfil profesional…",
+  "panel.cuenta.billingMonthly": "Mensual · $99 MXN",
+  "panel.cuenta.billingAnnual": "Anual · $828 MXN ($69/mes)",
+  "panel.cuenta.cancelScheduled": "Tu suscripción se cancelará al final del periodo actual. Mantendrás Pro hasta esa fecha.",
 } as const;
 
 export default es;

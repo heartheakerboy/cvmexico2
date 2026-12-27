@@ -11,7 +11,7 @@ export const Route = createFileRoute("/facturacion-pagos")({
       { title: "Transparencia en Pagos y Facturación | CVAI" },
       {
         name: "description",
-        content: "Conoce con total claridad cómo funcionan las suscripciones, cobros, cancelaciones y facturación en CVAI a través de Lemon Squeezy (Merchant of Record).",
+        content: "Conoce con total claridad cómo funcionan las suscripciones, cobros, cancelaciones y facturación en CVAI a través de Dodo Payments (Merchant of Record).",
       },
       { property: "og:title", content: "Facturación y Pagos | CVAI" },
       { property: "og:description", content: "Transparencia financiera y planes de suscripción en CVAI." },
@@ -31,7 +31,7 @@ function BillingPaymentsPageComponent() {
   const sections: TocSection[] = isEn
     ? [
         { id: "plans-pricing-overview", title: "1. Free vs. Pro Plans Overview" },
-        { id: "lemon-squeezy-mor", title: "2. Payment Processing via Lemon Squeezy" },
+        { id: "lemon-squeezy-mor", title: "2. Payment Processing via Dodo Payments" },
         { id: "card-security", title: "3. Card Security & Zero Card Data Stored" },
         { id: "billing-cycles-renewal", title: "4. Billing Cycles & Automatic Renewal" },
         { id: "easy-cancellation", title: "5. Effortless Cancellation Process" },
@@ -40,7 +40,7 @@ function BillingPaymentsPageComponent() {
       ]
     : [
         { id: "resumen-planes", title: "1. Comparativa de Plan Gratuito vs. Pro" },
-        { id: "lemon-squeezy-mor", title: "2. Procesamiento de pagos vía Lemon Squeezy" },
+        { id: "lemon-squeezy-mor", title: "2. Procesamiento de pagos vía Dodo Payments" },
         { id: "seguridad-bancaria", title: "3. Seguridad bancaria y no retención de tarjetas" },
         { id: "ciclos-renovacion", title: "4. Ciclos de facturación y renovación automática" },
         { id: "cancelacion-sencilla", title: "5. Proceso de cancelación sin fricción" },
@@ -134,27 +134,27 @@ function BillingPaymentsPageComponent() {
         </div>
       </section>
 
-      {/* 2. Lemon Squeezy */}
+      {/* 2. Dodo Payments */}
       <section id={isEn ? "lemon-squeezy-mor" : "lemon-squeezy-mor"} className="space-y-4">
         <h2 className="text-xl md:text-2xl font-bold font-display text-foreground flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-primary" />
-          {isEn ? "2. Payment Processing via Lemon Squeezy (Merchant of Record)" : "2. Procesamiento de Pagos vía Lemon Squeezy (Merchant of Record)"}
+          {isEn ? "2. Payment Processing via Dodo Payments (Merchant of Record)" : "2. Procesamiento de Pagos vía Dodo Payments (Merchant of Record)"}
         </h2>
         <p>
           {isEn
-            ? "To ensure absolute financial security and global regulatory compliance, CVAI partners with Lemon Squeezy as our Merchant of Record. This means:"
-            : "Para asegurar los más altos estándares de seguridad bancaria y cumplimiento fiscal, CVAI opera a través de Lemon Squeezy en su carácter de Merchant of Record. Esto garantiza:"}
+            ? "To ensure absolute financial security and global regulatory compliance, CVAI partners with Dodo Payments as our Merchant of Record. This means:"
+            : "Para asegurar los más altos estándares de seguridad bancaria y cumplimiento fiscal, CVAI opera a través de Dodo Payments en su carácter de Merchant of Record. Esto garantiza:"}
         </p>
         <ul className="list-disc pl-6 space-y-1.5 text-xs text-muted-foreground">
           <li>
             {isEn
-              ? "All checkout pages and payment forms are served directly by Lemon Squeezy's PCI-DSS Level 1 compliant infrastructure."
-              : "Las pantallas de pago y cobro son provistas directamente por la infraestructura certificada PCI-DSS Nivel 1 de Lemon Squeezy."}
+              ? "All checkout pages and payment forms are served directly by Dodo Payments' secure payment infrastructure."
+              : "Las pantallas de pago y cobro son provistas directamente por la infraestructura segura de pagos de Dodo Payments."}
           </li>
           <li>
             {isEn
-              ? "Lemon Squeezy automatically calculates, collects, and remits local sales taxes (such as Mexican IVA) in accordance with tax regulations."
-              : "Lemon Squeezy calcula y desglosa los impuestos correspondientes (incluyendo el IVA mexicano) conforme a la legislación fiscal vigente."}
+              ? "Dodo Payments automatically calculates, collects, and remits local sales taxes (such as Mexican IVA) in accordance with tax regulations."
+              : "Dodo Payments calcula y desglosa los impuestos correspondientes (incluyendo el IVA mexicano) conforme a la legislación fiscal vigente."}
           </li>
         </ul>
       </section>
@@ -171,8 +171,8 @@ function BillingPaymentsPageComponent() {
           </p>
           <p>
             {isEn
-              ? "CVAI servers NEVER touch, see, or store your credit or debit card numbers, expiration dates, or CVV security codes. All sensitive payment details go directly from your browser to Lemon Squeezy's encrypted payment vaults."
-              : "Los servidores de CVAI NUNCA reciben, ven ni almacenan los números completos de tu tarjeta de crédito o débito, fecha de vencimiento ni código CVV. Toda la información bancaria viaja cifrada directamente a las bóvedas seguras de Lemon Squeezy."}
+              ? "CVAI servers NEVER touch, see, or store your credit or debit card numbers, expiration dates, or CVV security codes. All sensitive payment details go directly from your browser to Dodo Payments' encrypted payment vaults."
+              : "Los servidores de CVAI NUNCA reciben, ven ni almacenan los números completos de tu tarjeta de crédito o débito, fecha de vencimiento ni código CVV. Toda la información bancaria viaja cifrada directamente a las bóvedas seguras de Dodo Payments."}
           </p>
         </div>
       </section>
@@ -211,8 +211,8 @@ function BillingPaymentsPageComponent() {
         </h2>
         <p>
           {isEn
-            ? "Upon successful completion of any transaction, Lemon Squeezy delivers an itemized digital receipt directly to your email address, including order ID, date, billing interval, and tax breakdown."
-            : "Al concretarse cualquier pago, Lemon Squeezy envía de manera automática a tu correo electrónico un recibo digital detallado con el número de orden, fecha, desglose de impuestos e importe cubierto."}
+            ? "Upon successful completion of any transaction, Dodo Payments delivers an itemized digital receipt directly to your email address, including order ID, date, billing interval, and tax breakdown."
+            : "Al concretarse cualquier pago, Dodo Payments envía de manera automática a tu correo electrónico un recibo digital detallado con el número de orden, fecha, desglose de impuestos e importe cubierto."}
         </p>
       </section>
 
@@ -244,3 +244,4 @@ function BillingPaymentsPageComponent() {
     </LegalPageLayout>
   );
 }
+

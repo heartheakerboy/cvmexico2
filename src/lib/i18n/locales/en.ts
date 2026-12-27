@@ -1287,6 +1287,9 @@ const en = {
   "editor.templateHint": "Your data is kept when you change templates. Only the design changes.",
   "editor.uploadPhoto": "Upload photo",
   "editor.summaryPh": "A brief description of your professional profile…",
+  "panel.cuenta.billingMonthly": "Monthly · $99 MXN",
+  "panel.cuenta.billingAnnual": "Annual · $828 MXN ($69/mo)",
+  "panel.cuenta.cancelScheduled": "Your subscription will cancel at the end of the current period. You keep Pro until then.",
 } as const;
 
 export default en;

@@ -32,7 +32,7 @@ function PrivacidadPageComponent() {
         { id: "controller-identity", title: "1. Data Controller Identity" },
         { id: "data-we-collect", title: "2. Personal Data We Collect" },
         { id: "processing-purposes", title: "3. Purposes of Processing" },
-        { id: "payment-processing", title: "4. Payments & Lemon Squeezy" },
+        { id: "payment-processing", title: "4. Payments & Dodo Payments" },
         { id: "ai-processing", title: "5. AI Processing with DeepSeek" },
         { id: "cloud-storage", title: "6. Cloud Storage & Infrastructure" },
         { id: "data-retention", title: "7. Retention & Account Deletion" },
@@ -44,7 +44,7 @@ function PrivacidadPageComponent() {
         { id: "identidad-responsable", title: "1. Identidad del Responsable" },
         { id: "datos-recabados", title: "2. Datos personales que recabamos" },
         { id: "finalidades-tratamiento", title: "3. Finalidades del tratamiento" },
-        { id: "procesamiento-pagos", title: "4. Pagos y Lemon Squeezy" },
+        { id: "procesamiento-pagos", title: "4. Pagos y Dodo Payments" },
         { id: "inteligencia-artificial", title: "5. Tratamiento de IA (DeepSeek)" },
         { id: "infraestructura-nube", title: "6. Infraestructura y Nube (Cloudflare / Supabase)" },
         { id: "retencion-eliminacion", title: "7. Conservación y eliminación de cuenta" },
@@ -168,7 +168,7 @@ function PrivacidadPageComponent() {
       <section id={isEn ? "payment-processing" : "procesamiento-pagos"} className="space-y-4">
         <h2 className="text-xl md:text-2xl font-bold font-display text-foreground flex items-center gap-2">
           <CreditCard className="h-5 w-5 text-primary" />
-          {isEn ? "4. Payment Processing & Financial Security (Lemon Squeezy)" : "4. Procesamiento de pagos y seguridad financiera (Lemon Squeezy)"}
+          {isEn ? "4. Payment Processing & Financial Security (Dodo Payments)" : "4. Procesamiento de pagos y seguridad financiera (Dodo Payments)"}
         </h2>
         <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-2 text-xs">
           <p className="font-semibold text-foreground">
@@ -176,8 +176,8 @@ function PrivacidadPageComponent() {
           </p>
           <p>
             {isEn
-              ? "All payments, recurring subscriptions, and credit/debit card transactions on CVAI are handled exclusively by Lemon Squeezy (Merchant of Record). CVAI NEVER collects, processes, or stores your credit or debit card numbers, CVVs, or bank credentials."
-              : "Todos los pagos, suscripciones y transacciones con tarjeta de crédito o débito en CVAI son procesados de forma exclusiva por Lemon Squeezy en su carácter de Merchant of Record (Comerciante Registrado). CVAI NUNCA recopila, procesa ni almacena números de tarjeta, códigos de seguridad (CVV) ni contraseñas bancarias en sus servidores."}
+              ? "All payments, recurring subscriptions, and credit/debit card transactions on CVAI are handled exclusively by Dodo Payments (Merchant of Record). CVAI NEVER collects, processes, or stores your credit or debit card numbers, CVVs, or bank credentials."
+              : "Todos los pagos, suscripciones y transacciones con tarjeta de crédito o débito en CVAI son procesados de forma exclusiva por Dodo Payments en su carácter de Merchant of Record (Comerciante Registrado). CVAI NUNCA recopila, procesa ni almacena números de tarjeta, códigos de seguridad (CVV) ni contraseñas bancarias en sus servidores."}
           </p>
           <p>
             {isEn
