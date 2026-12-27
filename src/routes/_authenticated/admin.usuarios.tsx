@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Search, Crown, Gift, ShieldCheck, MoreHorizontal, Loader2, Users } from "lucide-react";
+import { Search, Crown, Gift, ShieldCheck, MoreHorizontal, Loader2, Users, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,6 +51,9 @@ function UsersPage() {
   const [query, setQuery] = useState("");
   const [planFilter, setPlanFilter] = useState<"all" | "free" | "pro">("all");
   const [page, setPage] = useState(0);
+  const [impersonateTarget, setImpersonateTarget] = useState<UserRow | null>(null);
+  const [impersonateReason, setImpersonateReason] = useState("");
+  const [impersonating, setImpersonating] = useState(false);
 
   async function load() {
     const [{ data: profileRows, error: profilesError }, { data: roles }] = await Promise.all([
@@ -125,6 +136,19 @@ function UsersPage() {
       toast.success("Admin role removed");
     }
     load();
+  }
+
+  async function confirmImpersonate() {
+    if (!impersonateTarget || impersonating) return;
+    setImpersonating(true);
+    try {
+      const { beginImpersonation } = await import("@/lib/impersonation");
+      // On success this hard-navigates to /panel as the target user.
+      await beginImpersonation(impersonateTarget.id, impersonateReason || undefined);
+    } catch (e) {
+      setImpersonating(false);
+      toast.error(e instanceof Error ? e.message : "Could not start impersonation");
+    }
   }
 
   return (
@@ -237,6 +261,19 @@ function UsersPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        {!u.isAdmin && (
+                          <>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setImpersonateTarget(u);
+                                setImpersonateReason("");
+                              }}
+                            >
+                              <Eye className="mr-2 h-4 w-4" /> View as user
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                          </>
+                        )}
                         {u.plan === "pro" ? (
                           <DropdownMenuItem onClick={() => setPlan(u.id, "free")}>
                             Remove Premium
@@ -294,6 +331,44 @@ function UsersPage() {
           </div>
         </div>
       )}
+
+      <Dialog
+        open={!!impersonateTarget}
+        onOpenChange={(open) => {
+          if (!open && !impersonating) setImpersonateTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>View as user</DialogTitle>
+            <DialogDescription>
+              You will enter the account of{" "}
+              <strong>{impersonateTarget?.email ?? "this user"}</strong> in
+              support mode for up to 30 minutes. This access is recorded in
+              the audit log. Password, payment and account-deletion actions
+              are disabled while impersonating.
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={impersonateReason}
+            onChange={(e) => setImpersonateReason(e.target.value)}
+            placeholder="Reason (optional, saved in audit log)"
+          />
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={impersonating}
+              onClick={() => setImpersonateTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button disabled={impersonating} onClick={confirmImpersonate}>
+              {impersonating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Eye className="mr-2 h-4 w-4" /> Enter account
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { isImpersonating } from "@/lib/impersonation";
 import { useSettings, type Lang } from "@/lib/settings";
 import { ENABLED_LOCALES } from "@/lib/i18n/config";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,10 @@ function AjustesPage() {
   const [savingLang, setSavingLang] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  const impersonating = isImpersonating();
+
   async function updatePassword() {
+    if (impersonating) return toast.error("Deshabilitado en modo soporte.");
     if (pw.next.length < 6) return toast.error(t("settings.password.new") + " ≥ 6");
     if (pw.next !== pw.confirm) return toast.error(t("settings.password.mismatch"));
     setSavingPw(true);
@@ -113,6 +117,7 @@ function AjustesPage() {
   }
 
   async function deleteAccount() {
+    if (impersonating) return toast.error("Deshabilitado en modo soporte.");
     setDeleting(true);
     try {
       const { deleteMyAccount } = await import("@/lib/account.functions");
@@ -267,13 +272,13 @@ function AjustesPage() {
       <Card icon={Lock} title={t("settings.password")} desc={t("settings.password.desc")}>
         <div className="space-y-1.5">
           <Label className="text-xs">{t("settings.password.new")}</Label>
-          <Input type="password" value={pw.next} onChange={(e) => setPw((s) => ({ ...s, next: e.target.value }))} />
+          <Input type="password" disabled={impersonating} value={pw.next} onChange={(e) => setPw((s) => ({ ...s, next: e.target.value }))} />
         </div>
         <div className="space-y-1.5">
           <Label className="text-xs">{t("settings.password.confirm")}</Label>
-          <Input type="password" value={pw.confirm} onChange={(e) => setPw((s) => ({ ...s, confirm: e.target.value }))} />
+          <Input type="password" disabled={impersonating} value={pw.confirm} onChange={(e) => setPw((s) => ({ ...s, confirm: e.target.value }))} />
         </div>
-        <Button onClick={updatePassword} disabled={savingPw}>
+        <Button onClick={updatePassword} disabled={savingPw || impersonating}>
           {savingPw && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {t("settings.password.update")}
         </Button>
@@ -282,7 +287,7 @@ function AjustesPage() {
       <Card icon={Trash2} title={t("settings.delete")} desc={t("settings.delete.desc")}>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" disabled={deleting}>
+            <Button variant="destructive" disabled={deleting || impersonating}>
               {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {t("settings.delete.button")}
             </Button>

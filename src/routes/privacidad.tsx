@@ -145,6 +145,7 @@ function PrivacidadPageComponent() {
               <li>{isEn ? "Processing AI text generation requests (summaries, bullet points, cover letters)." : "Procesar peticiones de generación y mejora de textos mediante inteligencia artificial."}</li>
               <li>{isEn ? "Validating subscriptions and granting access to Pro features." : "Verificar el estado de tus suscripciones activas y otorgar acceso a funciones Pro."}</li>
               <li>{isEn ? "Responding to technical support, billing, or privacy inquiries." : "Brindar atención a tus solicitudes de soporte técnico, facturación o derechos ARCO."}</li>
+              <li>{isEn ? "When you ask for help, our support team may temporarily access your account to diagnose and resolve the issue; every such access is logged." : "Cuando solicites ayuda, nuestro equipo de soporte podrá acceder temporalmente a tu cuenta para diagnosticar y resolver el problema; cada acceso de este tipo queda registrado."}</li>
             </ul>
           </div>
           <div className="rounded-xl border border-border p-4 bg-card">
