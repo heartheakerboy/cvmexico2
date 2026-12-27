@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { FileText } from "lucide-react";
+import { FileText, Youtube } from "lucide-react";
 import { useSettings } from "@/lib/settings";
 
 const columns = [
@@ -55,6 +55,16 @@ export function SiteFooter() {
           <p className="mt-4 max-w-xs text-sm text-muted-foreground">
             {t("site.footer.description")}
           </p>
+          <a
+            href="https://www.youtube.com/@CVAImx"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="CVAI en YouTube"
+            className="mt-5 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-primary"
+          >
+            <Youtube className="h-5 w-5" aria-hidden="true" />
+            {t("site.footer.youtube")}
+          </a>
         </div>
         {columns.map((col) => (
           <div key={col.titleKey}>
