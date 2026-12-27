@@ -4,8 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Activity, Coins, Cpu, Users, Crown, UserPlus, Gauge, DollarSign, Sparkles,
-  Search, Download, Loader2, AlertTriangle, TrendingUp, Zap, Ban, Infinity as InfinityIcon,
-  RotateCcw, Plus, Minus, Settings2, History, ShieldAlert, CheckCircle2, XCircle,
+  Search, Download, Loader2, AlertTriangle, TrendingUp, Zap, Ban,
+  CheckCircle2, XCircle,
 } from "lucide-react";
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, LineChart, Line,
@@ -16,20 +16,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription,
-} from "@/components/ui/dialog";
-import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  getAiUsageOverview, getAiUserUsage, getAiRequestHistory, manageAiCredit,
-  getUserCreditHistory, type AiUserRow,
+  getAiUsageOverview, getAiUserUsage, getAiRequestHistory, setAiAccessBlocked,
 } from "@/lib/ai-usage.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/ia-uso")({
@@ -71,18 +66,6 @@ const FEATURE_LABELS: Record<string, string> = {
 };
 const featLabel = (f: string) => FEATURE_LABELS[f] ?? f;
 
-type CreditVars = {
-  userId: string;
-  action:
-    | "add_credits" | "remove_credits" | "reset_usage" | "set_limits"
-    | "enable_unlimited" | "disable_unlimited" | "disable_access" | "enable_access"
-    | "bonus_credits" | "send_warning";
-  amount?: number;
-  dailyLimit?: number | null;
-  monthlyLimit?: number | null;
-  lifetimeLimit?: number | null;
-  note?: string;
-};
 const money = (n: number) => `$${n.toFixed(4)}`;
 const money2 = (n: number) => `$${n.toFixed(2)}`;
 const num = (n: number) => n.toLocaleString("en-US");
@@ -126,7 +109,7 @@ function AiUsagePage() {
           <Activity className="h-5 w-5" />
         </span>
         <div>
-          <h1 className="font-display text-2xl font-bold">AI Usage & Credits</h1>
+          <h1 className="font-display text-2xl font-bold">AI Usage</h1>
           <p className="text-sm text-muted-foreground">
             Monitor, control, and manage AI consumption per user.
           </p>
@@ -426,9 +409,18 @@ function HistoryTab() {
 
 function UsersTab() {
   const fn = useServerFn(getAiUserUsage);
+  const blockFn = useServerFn(setAiAccessBlocked);
+  const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["ai-user-usage"], queryFn: () => fn() });
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<AiUserRow | null>(null);
+  const blockMutation = useMutation({
+    mutationFn: (vars: { userId: string; blocked: boolean }) => blockFn({ data: vars }),
+    onSuccess: (_data, vars) => {
+      toast.success(vars.blocked ? "AI access blocked" : "AI access unblocked");
+      qc.invalidateQueries({ queryKey: ["ai-user-usage"] });
+    },
+    onError: () => toast.error("Could not update AI access"),
+  });
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -440,8 +432,8 @@ function UsersTab() {
   function exportCsv() {
     downloadCsv(
       "usage-by-user.csv",
-      ["User", "Email", "Plan", "Registration", "Requests", "Today", "Week", "Month", "Input Tokens", "Output Tokens", "Total Tokens", "Cost", "Last Request", "Top Feature", "Unlimited", "Blocked"],
-      rows.map((r) => [r.name, r.email, r.plan, dt(r.createdAt), r.totalRequests, r.today, r.week, r.month, r.inputTokens, r.outputTokens, r.totalTokens, r.cost.toFixed(6), dt(r.lastRequest), featLabel(r.topFeature), r.unlimited ? "Yes" : "No", r.disabled ? "Yes" : "No"]),
+      ["User", "Email", "Plan", "Registration", "Requests", "Today", "Week", "Month", "Input Tokens", "Output Tokens", "Total Tokens", "Cost", "Last Request", "Top Feature", "Blocked"],
+      rows.map((r) => [r.name, r.email, r.plan, dt(r.createdAt), r.totalRequests, r.today, r.week, r.month, r.inputTokens, r.outputTokens, r.totalTokens, r.cost.toFixed(6), dt(r.lastRequest), featLabel(r.topFeature), r.disabled ? "Yes" : "No"]),
     );
   }
 
@@ -491,12 +483,16 @@ function UsersTab() {
                 <TableCell className="whitespace-nowrap text-xs">{dt(r.lastRequest)}</TableCell>
                 <TableCell>
                   {r.disabled ? <Badge variant="destructive" className="gap-1"><Ban className="h-3 w-3" /> Blocked</Badge>
-                    : r.unlimited ? <Badge className="gap-1"><InfinityIcon className="h-3 w-3" /> Unlimited</Badge>
                     : <Badge variant="secondary">Active</Badge>}
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" onClick={() => setSelected(r)} title="Manage credits">
-                    <Settings2 className="h-4 w-4" />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={blockMutation.isPending}
+                    onClick={() => blockMutation.mutate({ userId: r.userId, blocked: !r.disabled })}
+                  >
+                    {r.disabled ? "Unblock AI" : "Block AI"}
                   </Button>
                 </TableCell>
               </TableRow>
@@ -505,116 +501,7 @@ function UsersTab() {
         </Table>
       </div>
 
-      {selected && <CreditDialog user={selected} onClose={() => setSelected(null)} />}
     </div>
-  );
-}
-
-function CreditDialog({ user, onClose }: { user: AiUserRow; onClose: () => void }) {
-  const qc = useQueryClient();
-  const manage = useServerFn(manageAiCredit);
-  const histFn = useServerFn(getUserCreditHistory);
-  const [amount, setAmount] = useState("100");
-  const [daily, setDaily] = useState(user.dailyLimit?.toString() ?? "");
-  const [monthly, setMonthly] = useState(user.monthlyLimit?.toString() ?? "");
-  const [lifetime, setLifetime] = useState(user.lifetimeLimit?.toString() ?? "");
-  const [note, setNote] = useState("");
-
-  const history = useQuery({
-    queryKey: ["credit-history", user.userId],
-    queryFn: () => histFn({ data: { userId: user.userId } }),
-  });
-
-  const mutation = useMutation({
-    mutationFn: (vars: CreditVars) => manage({ data: vars }),
-    onSuccess: () => {
-      toast.success("Action applied");
-      qc.invalidateQueries({ queryKey: ["ai-user-usage"] });
-      qc.invalidateQueries({ queryKey: ["ai-usage-overview"] });
-      history.refetch();
-    },
-    onError: (e: any) => toast.error(e?.message ?? "Error"),
-  });
-
-  const run = (v: CreditVars) => mutation.mutate({ ...v, note });
-  const amt = Number(amount) || 0;
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>AI Management — {user.name}</DialogTitle>
-          <DialogDescription>{user.email} · {user.plan} · {num(user.totalRequests)} requests · {money(user.cost)}</DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-5">
-          <div className="grid grid-cols-3 gap-3 rounded-xl border border-border bg-muted/30 p-3 text-center text-sm">
-            <div><div className="text-xs text-muted-foreground">Bonus Credits</div><div className="font-semibold">{num(user.bonusCredits)}</div></div>
-            <div><div className="text-xs text-muted-foreground">Total Tokens</div><div className="font-semibold">{num(user.totalTokens)}</div></div>
-            <div><div className="text-xs text-muted-foreground">Cost</div><div className="font-semibold">{money(user.cost)}</div></div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Credits</Label>
-            <div className="flex items-center gap-2">
-              <Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-32" />
-              <Button size="sm" variant="outline" onClick={() => run({ userId: user.userId, action: "add_credits", amount: amt })}><Plus className="mr-1 h-4 w-4" /> Add</Button>
-              <Button size="sm" variant="outline" onClick={() => run({ userId: user.userId, action: "remove_credits", amount: amt })}><Minus className="mr-1 h-4 w-4" /> Remove</Button>
-              <Button size="sm" variant="outline" onClick={() => run({ userId: user.userId, action: "bonus_credits", amount: amt })}><Sparkles className="mr-1 h-4 w-4" /> Bonus</Button>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Usage Limits</Label>
-            <div className="grid grid-cols-3 gap-2">
-              <div><Label className="text-xs text-muted-foreground">Daily</Label><Input type="number" placeholder="∞" value={daily} onChange={(e) => setDaily(e.target.value)} /></div>
-              <div><Label className="text-xs text-muted-foreground">Monthly</Label><Input type="number" placeholder="∞" value={monthly} onChange={(e) => setMonthly(e.target.value)} /></div>
-              <div><Label className="text-xs text-muted-foreground">Lifetime</Label><Input type="number" placeholder="∞" value={lifetime} onChange={(e) => setLifetime(e.target.value)} /></div>
-            </div>
-            <Button size="sm" variant="outline" onClick={() => run({
-              userId: user.userId, action: "set_limits",
-              dailyLimit: daily ? Number(daily) : null,
-              monthlyLimit: monthly ? Number(monthly) : null,
-              lifetimeLimit: lifetime ? Number(lifetime) : null,
-            })}><Settings2 className="mr-1 h-4 w-4" /> Save Limits</Button>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {user.unlimited
-              ? <Button size="sm" variant="outline" onClick={() => run({ userId: user.userId, action: "disable_unlimited" })}><InfinityIcon className="mr-1 h-4 w-4" /> Remove Unlimited</Button>
-              : <Button size="sm" variant="outline" onClick={() => run({ userId: user.userId, action: "enable_unlimited" })}><InfinityIcon className="mr-1 h-4 w-4" /> Unlimited AI</Button>}
-            {user.disabled
-              ? <Button size="sm" variant="outline" onClick={() => run({ userId: user.userId, action: "enable_access" })}><CheckCircle2 className="mr-1 h-4 w-4" /> Reactivate AI</Button>
-              : <Button size="sm" variant="outline" onClick={() => run({ userId: user.userId, action: "disable_access" })}><Ban className="mr-1 h-4 w-4" /> Suspend AI</Button>}
-            <Button size="sm" variant="outline" onClick={() => run({ userId: user.userId, action: "send_warning" })}><ShieldAlert className="mr-1 h-4 w-4" /> Send Warning</Button>
-            <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (confirm("Reset all AI usage for this user?")) run({ userId: user.userId, action: "reset_usage" }); }}><RotateCcw className="mr-1 h-4 w-4" /> Reset Usage</Button>
-          </div>
-
-          <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">Note (optional)</Label>
-            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reason for action…" />
-          </div>
-
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-sm font-medium"><History className="h-4 w-4" /> Credit History</div>
-            <div className="max-h-40 space-y-1 overflow-auto rounded-xl border border-border p-2 text-xs">
-              {history.isLoading ? <div className="py-4 text-center text-muted-foreground"><Loader2 className="mx-auto h-4 w-4 animate-spin" /></div>
-                : (history.data ?? []).length === 0 ? <div className="py-4 text-center text-muted-foreground">No history available.</div>
-                : (history.data ?? []).map((h: any) => (
-                  <div key={h.id} className="flex items-center justify-between border-b border-border/50 py-1 last:border-0">
-                    <span>{h.action}{h.amount != null ? ` (${h.amount})` : ""}{h.note ? ` — ${h.note}` : ""}</span>
-                    <span className="text-muted-foreground">{dt(h.created_at)}</span>
-                  </div>
-                ))}
-            </div>
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Close</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 
