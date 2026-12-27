@@ -33,7 +33,7 @@ function ReembolsoPageComponent() {
         { id: "self-cancellation", title: "2. Subscription Cancellation Policy" },
         { id: "refund-eligibility", title: "3. Refund Eligibility & Exceptions" },
         { id: "ineligible-scenarios", title: "4. Non-Refundable Scenarios" },
-        { id: "lemon-squeezy-role", title: "5. Dodo Payments (Merchant of Record)" },
+        { id: "dodo-payments-role", title: "5. Dodo Payments (Merchant of Record)" },
         { id: "chargebacks-disputes", title: "6. Chargebacks & Payment Disputes" },
         { id: "how-to-request", title: "7. How to Request Billing Support" },
       ]
@@ -42,7 +42,7 @@ function ReembolsoPageComponent() {
         { id: "cancelacion-suscripcion", title: "2. Política de cancelación de suscripciones" },
         { id: "criterios-reembolso", title: "3. Criterios de elegibilidad de reembolso" },
         { id: "casos-no-reembolsables", title: "4. Supuestos no reembolsables" },
-        { id: "rol-lemon-squeezy", title: "5. Rol de Dodo Payments (Merchant of Record)" },
+        { id: "rol-dodo-payments", title: "5. Rol de Dodo Payments (Merchant of Record)" },
         { id: "contracargos-disputas", title: "6. Contracargos y disputas bancarias" },
         { id: "como-solicitar", title: "7. Cómo contactar a soporte de facturación" },
       ];
@@ -187,7 +187,7 @@ function ReembolsoPageComponent() {
       </section>
 
       {/* 5. Dodo Payments */}
-      <section id={isEn ? "lemon-squeezy-role" : "rol-lemon-squeezy"} className="space-y-4">
+      <section id={isEn ? "dodo-payments-role" : "rol-dodo-payments"} className="space-y-4">
         <h2 className="text-xl md:text-2xl font-bold font-display text-foreground flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-primary" />
           {isEn ? "5. Dodo Payments as Merchant of Record" : "5. Rol de Dodo Payments como Merchant of Record"}
