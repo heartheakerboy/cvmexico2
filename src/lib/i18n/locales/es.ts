@@ -110,6 +110,7 @@ const es = {
   "site.footer.cookies": "Política de cookies",
   "site.footer.aiTransparency": "Transparencia de IA",
   "site.footer.billing": "Facturación y pagos",
+  "site.footer.youtube": "Tutoriales en YouTube",
   "site.footer.copyright": "© {{year}} CVAI (Curriculum Vitae AI). Hecho en México 🇲🇽 · Plataforma independiente · Datos protegidos conforme a la LFPDPPP.",
 
   // Página principal
