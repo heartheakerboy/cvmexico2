@@ -301,6 +301,209 @@ async function handleLemonSqueezyWebhook(request: Request): Promise<Response> {
   return new Response("Webhook processed", { status: 200 });
 }
 
+
+// ---------------------------------------------------------------------------
+// Dodo Payments webhook (Merchant of Record replacing Lemon Squeezy).
+// Endpoint: POST /api/dodo-webhook — register this URL under
+// Developer -> Webhooks in the Dodo dashboard and subscribe to the
+// subscription.* events. Signature: Standard Webhooks (see dodo.server.ts).
+// Access rules mirror the Lemon handler: paid Pro has pro_until = NULL so
+// the manual-grant expiry job never touches it, and a still-valid manual
+// grant (pro_until in the future) is never stripped by a Dodo event.
+// ---------------------------------------------------------------------------
+async function handleDodoWebhook(request: Request): Promise<Response> {
+  const { verifyDodoWebhookSignature } = await import("./lib/dodo.server");
+  const secret = process.env.DODO_PAYMENTS_WEBHOOK_KEY || "";
+  const bodyText = await request.text();
+
+  if (!secret) {
+    console.error("[Dodo Webhook] DODO_PAYMENTS_WEBHOOK_KEY not set");
+    return new Response("Webhook not configured", { status: 503 });
+  }
+  const verified = await verifyDodoWebhookSignature({
+    secret,
+    webhookId: request.headers.get("webhook-id") || "",
+    webhookTimestamp: request.headers.get("webhook-timestamp") || "",
+    webhookSignature: request.headers.get("webhook-signature") || "",
+    rawBody: bodyText,
+  });
+  if (!verified) {
+    console.warn("[Dodo Webhook] Invalid signature");
+    return new Response("Invalid signature", { status: 401 });
+  }
+
+  let payload: any;
+  try {
+    payload = JSON.parse(bodyText);
+  } catch {
+    return new Response("Invalid JSON payload", { status: 400 });
+  }
+
+  const eventName: string = payload.type || "";
+  const data = payload.data || {};
+  // Only subscription events drive access; acknowledge everything else so
+  // Dodo stops retrying (payment.succeeded arrives alongside renewed).
+  if (!eventName.startsWith("subscription.")) {
+    return new Response("Ignored", { status: 200 });
+  }
+
+  const email: string | undefined = data.customer?.email;
+  let userId: string | undefined =
+    data.metadata?.user_id || data.metadata?.userId;
+
+  if (!userId && email) {
+    const { data: userProfile } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("email", email)
+      .maybeSingle();
+    if (userProfile) userId = userProfile.id;
+  }
+  if (!userId) {
+    console.error(`[Dodo Webhook] User could not be identified (${eventName})`);
+    return new Response("User not found", { status: 400 });
+  }
+
+  console.log(
+    `[Dodo Webhook] Event: ${eventName}, User ID: ${userId}, Subscription: ${data.subscription_id}, Status: ${data.status}`,
+  );
+
+  // Current profile state drives the safety guards below. The dodo_* columns
+  // may not exist until the migration runs; fall back gracefully.
+  let profile: any = null;
+  {
+    const { data: row, error } = await supabase
+      .from("profiles")
+      .select("plan, pro_until, dodo_subscription_id")
+      .eq("id", userId)
+      .maybeSingle();
+    if (!error) profile = row;
+    else {
+      const { data: fallback } = await supabase
+        .from("profiles")
+        .select("plan, pro_until")
+        .eq("id", userId)
+        .maybeSingle();
+      profile = fallback;
+    }
+  }
+  const manualGrantActive =
+    profile?.plan === "pro" &&
+    profile?.pro_until &&
+    new Date(profile.pro_until).getTime() > Date.now();
+  const storedSubId: string | null = profile?.dodo_subscription_id ?? null;
+  const isCurrentSub =
+    !storedSubId || !data.subscription_id || storedSubId === data.subscription_id;
+
+  async function setPlan(plan: "pro" | "free", extra: Record<string, unknown> = {}) {
+    const { error } = await supabase
+      .from("profiles")
+      .update({ plan, pro_until: null, ...extra })
+      .eq("id", userId);
+    if (error) {
+      // Column(s) missing (migration not run): plan-only update, like Lemon.
+      await supabase.from("profiles").update({ plan }).eq("id", userId);
+    }
+  }
+
+  const GRANT_EVENTS = new Set([
+    "subscription.active",
+    "subscription.renewed",
+    "subscription.unpaused",
+    "subscription.reactivated",
+  ]);
+  const REVOKE_EVENTS = new Set([
+    "subscription.on_hold",
+    "subscription.cancelled",
+    "subscription.expired",
+    "subscription.paused",
+  ]);
+
+  let action: "grant" | "revoke" | "none" = "none";
+  if (GRANT_EVENTS.has(eventName)) action = "grant";
+  else if (REVOKE_EVENTS.has(eventName)) action = "revoke";
+  else if (eventName === "subscription.updated") {
+    // Real-time sync from the payload status. past_due keeps access
+    // (grace period); pending means checkout not finished yet.
+    if (data.status === "active" || data.status === "past_due") action = "grant";
+    else if (["on_hold", "cancelled", "expired", "paused"].includes(data.status))
+      action = "revoke";
+  }
+  // subscription.failed: creation never succeeded, access was never granted
+  // by this subscription — never revoke on it (a manual grant or another
+  // subscription may be what keeps the user Pro). past_due: grace, keep.
+
+  if (action === "grant") {
+    await setPlan("pro", {
+      dodo_subscription_id: data.subscription_id ?? storedSubId,
+      dodo_customer_id: data.customer?.customer_id ?? undefined,
+    });
+
+    // Invoice row on renewal payments (renewed also fires for the first
+    // charge, carrying payment_id). Deduped by invoice number like Lemon.
+    if (eventName === "subscription.renewed" && data.payment_id) {
+      const amount =
+        typeof data.recurring_pre_tax_amount === "number"
+          ? data.recurring_pre_tax_amount / 100
+          : 0;
+      const currency = data.currency || "MXN";
+      const number = `DODO-${data.payment_id}`;
+      const { data: existing } = await supabase
+        .from("invoices")
+        .select("id")
+        .eq("number", number)
+        .maybeSingle();
+      if (!existing) {
+        await supabase.from("invoices").insert({
+          user_id: userId,
+          number,
+          concept: "Suscripción Pro (Dodo Payments)",
+          amount,
+          currency,
+          status: "pagado",
+          method: "Dodo Payments",
+          period: data.payment_frequency_interval === "Year" ? "Anual" : "Mensual",
+        });
+      }
+    }
+
+    if (eventName === "subscription.active" && email) {
+      try {
+        const amount =
+          typeof data.recurring_pre_tax_amount === "number"
+            ? data.recurring_pre_tax_amount / 100
+            : 0;
+        await sendTemplateEmail({
+          to: email,
+          templateSlug: "pro-activated",
+          variables: {
+            name: data.customer?.name || "Usuario",
+            planName:
+              data.payment_frequency_interval === "Year"
+                ? "Suscripción Pro Anual"
+                : "Suscripción Pro Mensual",
+            amount: `$${amount} ${data.currency || "MXN"}`,
+            link: "https://cvai.com.mx/panel",
+            year: new Date().getFullYear().toString(),
+          },
+        });
+      } catch (e) {
+        console.warn("[Dodo Webhook] Could not send confirmation email:", e);
+      }
+    }
+  } else if (action === "revoke") {
+    if (!isCurrentSub) {
+      console.log("[Dodo Webhook] Ignoring revoke from superseded subscription");
+    } else if (manualGrantActive) {
+      console.log("[Dodo Webhook] Manual Pro grant still valid; not downgrading");
+    } else {
+      await setPlan("free");
+    }
+  }
+
+  return new Response("Webhook processed", { status: 200 });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     if (env && typeof env === "object") {
@@ -389,6 +592,10 @@ export default {
         return await handleLemonSqueezyWebhook(request);
       }
 
+      if (url.pathname === "/api/dodo-webhook" && request.method === "POST") {
+        return await handleDodoWebhook(request);
+      }
+
       // Phase 3 (parallel build): custom D1 auth endpoints. Old Supabase auth untouched.
       if (url.pathname.startsWith("/api/auth/")) {
         const authRes = await handleAuthRequest(request, env);
@@ -407,4 +614,5 @@ export default {
     }
   },
 };
+
 

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/reembolso")({
       { title: "Política de Reembolso y Devoluciones | CVAI" },
       {
         name: "description",
-        content: "Política de Reembolso, Cancelación y Facturación de CVAI (Curriculum Vitae AI). Información clara sobre compras digitales y suscripciones procesadas por Lemon Squeezy.",
+        content: "Política de Reembolso, Cancelación y Facturación de CVAI (Curriculum Vitae AI). Información clara sobre compras digitales y suscripciones procesadas por Dodo Payments.",
       },
       { property: "og:title", content: "Política de Reembolso | CVAI" },
       { property: "og:description", content: "Condiciones de reembolso y cancelación de suscripciones en CVAI." },
@@ -33,7 +33,7 @@ function ReembolsoPageComponent() {
         { id: "self-cancellation", title: "2. Subscription Cancellation Policy" },
         { id: "refund-eligibility", title: "3. Refund Eligibility & Exceptions" },
         { id: "ineligible-scenarios", title: "4. Non-Refundable Scenarios" },
-        { id: "lemon-squeezy-role", title: "5. Lemon Squeezy (Merchant of Record)" },
+        { id: "lemon-squeezy-role", title: "5. Dodo Payments (Merchant of Record)" },
         { id: "chargebacks-disputes", title: "6. Chargebacks & Payment Disputes" },
         { id: "how-to-request", title: "7. How to Request Billing Support" },
       ]
@@ -42,7 +42,7 @@ function ReembolsoPageComponent() {
         { id: "cancelacion-suscripcion", title: "2. Política de cancelación de suscripciones" },
         { id: "criterios-reembolso", title: "3. Criterios de elegibilidad de reembolso" },
         { id: "casos-no-reembolsables", title: "4. Supuestos no reembolsables" },
-        { id: "rol-lemon-squeezy", title: "5. Rol de Lemon Squeezy (Merchant of Record)" },
+        { id: "rol-lemon-squeezy", title: "5. Rol de Dodo Payments (Merchant of Record)" },
         { id: "contracargos-disputas", title: "6. Contracargos y disputas bancarias" },
         { id: "como-solicitar", title: "7. Cómo contactar a soporte de facturación" },
       ];
@@ -144,8 +144,8 @@ function ReembolsoPageComponent() {
             </h4>
             <p className="text-[11px] text-muted-foreground mt-1">
               {isEn
-                ? "Promptly reported fraudulent card use (verified in coordination with Lemon Squeezy anti-fraud systems)."
-                : "Uso indebido o fraudulento de tarjeta reportado de forma oportuna y validado con los sistemas antifraude de Lemon Squeezy."}
+                ? "Promptly reported fraudulent card use (verified in coordination with Dodo Payments anti-fraud systems)."
+                : "Uso indebido o fraudulento de tarjeta reportado de forma oportuna y validado con los sistemas antifraude de Dodo Payments."}
             </p>
           </div>
         </div>
@@ -186,16 +186,16 @@ function ReembolsoPageComponent() {
         </ul>
       </section>
 
-      {/* 5. Lemon Squeezy */}
+      {/* 5. Dodo Payments */}
       <section id={isEn ? "lemon-squeezy-role" : "rol-lemon-squeezy"} className="space-y-4">
         <h2 className="text-xl md:text-2xl font-bold font-display text-foreground flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-primary" />
-          {isEn ? "5. Lemon Squeezy as Merchant of Record" : "5. Rol de Lemon Squeezy como Merchant of Record"}
+          {isEn ? "5. Dodo Payments as Merchant of Record" : "5. Rol de Dodo Payments como Merchant of Record"}
         </h2>
         <p>
           {isEn
-            ? "All financial transactions and approved refunds are executed through Lemon Squeezy, our authorized Merchant of Record. Approved refunds are credited directly back to the original payment method (credit card, debit card, or digital wallet) used during checkout."
-            : "Todos los pagos y reembolsos aprobados son procesados a través de Lemon Squeezy en su carácter de Merchant of Record. Los reembolsos aprobados se acreditan automáticamente al mismo método de pago (tarjeta de crédito, débito o billetera digital) utilizado originalmente."}
+            ? "All financial transactions and approved refunds are executed through Dodo Payments, our authorized Merchant of Record. Approved refunds are credited directly back to the original payment method (credit card, debit card, or digital wallet) used during checkout."
+            : "Todos los pagos y reembolsos aprobados son procesados a través de Dodo Payments en su carácter de Merchant of Record. Los reembolsos aprobados se acreditan automáticamente al mismo método de pago (tarjeta de crédito, débito o billetera digital) utilizado originalmente."}
         </p>
         <p className="text-xs text-muted-foreground">
           {isEn
@@ -226,7 +226,7 @@ function ReembolsoPageComponent() {
         <p>
           {isEn
             ? "To request a billing review or refund assessment, please send an email with your registered account email, Order ID, and a brief description of the issue to:"
-            : "Para solicitar una revisión de cargo o aclaración, envía un correo con tu dirección registrada, tu ID de Orden (recibido por correo de Lemon Squeezy) y una breve descripción a:"}
+            : "Para solicitar una revisión de cargo o aclaración, envía un correo con tu dirección registrada, tu ID de Orden (recibido por correo de Dodo Payments) y una breve descripción a:"}
         </p>
         <div className="rounded-xl border border-border p-4 bg-card text-xs space-y-1">
           <p><strong>{isEn ? "Billing Desk: " : "Atención de Facturación: "}</strong> <a href={`mailto:${cfg.supportEmail}`} className="text-primary hover:underline">{cfg.supportEmail}</a></p>
@@ -236,3 +236,4 @@ function ReembolsoPageComponent() {
     </LegalPageLayout>
   );
 }
+

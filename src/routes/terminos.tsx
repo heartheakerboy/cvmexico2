@@ -33,7 +33,7 @@ function TerminosPageComponent() {
         { id: "account-security", title: "2. Account Security & Registration" },
         { id: "use-of-services", title: "3. Permitted Platform Use" },
         { id: "ai-assistance-disclaimer", title: "4. AI Assistance & No Guarantee of Employment" },
-        { id: "subscriptions-billing", title: "5. Subscriptions & Lemon Squeezy" },
+        { id: "subscriptions-billing", title: "5. Subscriptions & Dodo Payments" },
         { id: "cancellations-refunds", title: "6. Cancellations & Refund Terms" },
         { id: "intellectual-property", title: "7. Intellectual Property & User Content" },
         { id: "prohibited-activities", title: "8. Prohibited Conduct & Fair Usage" },
@@ -45,7 +45,7 @@ function TerminosPageComponent() {
         { id: "seguridad-cuenta", title: "2. Registro y seguridad de la cuenta" },
         { id: "uso-servicios", title: "3. Uso permitido de la plataforma" },
         { id: "asistencia-ia-garantias", title: "4. Asistencia por IA y deslinde laboral" },
-        { id: "suscripciones-pagos", title: "5. Suscripciones y cobros (Lemon Squeezy)" },
+        { id: "suscripciones-pagos", title: "5. Suscripciones y cobros (Dodo Payments)" },
         { id: "cancelaciones-reembolsos", title: "6. Cancelaciones y reembolsos" },
         { id: "propiedad-intelectual", title: "7. Propiedad intelectual y contenido del usuario" },
         { id: "conductas-prohibidas", title: "8. Conductas prohibidas y uso justo" },
@@ -154,7 +154,7 @@ function TerminosPageComponent() {
       <section id={isEn ? "subscriptions-billing" : "suscripciones-pagos"} className="space-y-4">
         <h2 className="text-xl md:text-2xl font-bold font-display text-foreground flex items-center gap-2">
           <CreditCard className="h-5 w-5 text-primary" />
-          {isEn ? "5. Subscription Plans & Payment Processing (Lemon Squeezy)" : "5. Planes de Suscripción y Procesamiento de Pagos (Lemon Squeezy)"}
+          {isEn ? "5. Subscription Plans & Payment Processing (Dodo Payments)" : "5. Planes de Suscripción y Procesamiento de Pagos (Dodo Payments)"}
         </h2>
         <p>
           {isEn
@@ -171,8 +171,8 @@ function TerminosPageComponent() {
           <li>
             <strong>{isEn ? "Merchant of Record:" : "Comerciante Registrado (Merchant of Record):"}</strong>{" "}
             {isEn
-              ? "All payments are handled securely by Lemon Squeezy, which acts as the Merchant of Record. Lemon Squeezy manages card security, global tax compliance (including VAT/IVA where applicable), and recurring transaction processing."
-              : "Todas las transacciones son gestionadas de forma segura por Lemon Squeezy en calidad de Merchant of Record, entidad responsable de la seguridad de cobro con tarjeta, cumplimiento fiscal de IVA e impuestos y renovación recurrente."}
+              ? "All payments are handled securely by Dodo Payments, which acts as the Merchant of Record. Dodo Payments manages card security, global tax compliance (including VAT/IVA where applicable), and recurring transaction processing."
+              : "Todas las transacciones son gestionadas de forma segura por Dodo Payments en calidad de Merchant of Record, entidad responsable de la seguridad de cobro con tarjeta, cumplimiento fiscal de IVA e impuestos y renovación recurrente."}
           </li>
           <li>
             <strong>{isEn ? "Automatic Renewal:" : "Renovación Automática:"}</strong>{" "}

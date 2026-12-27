@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { PageShell } from "@/components/page-shell";
 import { useSettings } from "@/lib/settings";
 import { getMetaTranslation } from "@/lib/i18n/config";
+import { useServerFn } from "@tanstack/react-start";
+import { createDodoCheckout } from "@/lib/dodo.functions";
 
 export const Route = createFileRoute("/precios")({
   head: () => ({
@@ -53,6 +55,8 @@ function PreciosPage() {
   const [annualPrice] = useState(69);
 
   const [user, setUser] = useState<any>(null);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const startDodoCheckout = useServerFn(createDodoCheckout);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -129,7 +133,23 @@ function PreciosPage() {
             <div className="mt-6">
               <Button
                 className="w-full"
-                onClick={() => {
+                disabled={checkoutBusy}
+                onClick={async () => {
+                  if (checkoutBusy) return;
+                  setCheckoutBusy(true);
+                  try {
+                    // Dodo Payments checkout; null while DODO_* env vars
+                    // are unset -> Lemon Squeezy fallback below.
+                    const { checkoutUrl } = await startDodoCheckout({
+                      data: { plan: annual ? "annual" : "monthly" },
+                    });
+                    if (checkoutUrl) {
+                      window.location.href = checkoutUrl;
+                      return;
+                    }
+                  } catch (e) {
+                    console.warn("[Checkout] Dodo no disponible, usando Lemon Squeezy:", e);
+                  }
                   const baseCheckoutUrl = import.meta.env.VITE_LEMONSQUEEZY_CHECKOUT_URL || "https://curriculum-vitae-ai.lemonsqueezy.com/checkout/buy/1902372";
                   const checkoutUrl = `${baseCheckoutUrl}?checkout[custom][user_id]=${user.id}&checkout[email]=${encodeURIComponent(user.email || "")}`;
                   window.location.href = checkoutUrl;

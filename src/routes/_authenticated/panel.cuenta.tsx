@@ -7,6 +7,8 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSettings } from "@/lib/settings";
+import { useServerFn } from "@tanstack/react-start";
+import { createDodoCheckout, cancelDodoSubscription } from "@/lib/dodo.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -69,6 +71,10 @@ function CuentaPage() {
   const [applying, setApplying] = useState(false);
   const [discount, setDiscount] = useState<{ code: string; percent: number } | null>(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "annual">("annual");
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const startDodoCheckout = useServerFn(createDodoCheckout);
+  const cancelDodo = useServerFn(cancelDodoSubscription);
   const [cancelOpen, setCancelOpen] = useState(false);
 
   async function load() {
@@ -127,15 +133,42 @@ function CuentaPage() {
   useEffect(() => { load(); }, []);
 
   async function changePlan(next: Plan) {
-    if (!uid) return;
+    if (!uid || checkoutBusy) return;
     if (next === "pro") {
+      setCheckoutBusy(true);
+      toast.loading(t("panel.cuenta.redirecting"));
+      try {
+        // Dodo Payments checkout (monthly $99 MXN / annual $828 MXN).
+        // Returns null while DODO_* env vars are unset -> Lemon fallback.
+        const { checkoutUrl } = await startDodoCheckout({
+          data: { plan: billingInterval },
+        });
+        if (checkoutUrl) {
+          window.location.href = checkoutUrl;
+          return;
+        }
+      } catch (e) {
+        console.warn("[Checkout] Dodo no disponible, usando Lemon Squeezy:", e);
+      }
       const baseCheckoutUrl = import.meta.env.VITE_LEMONSQUEEZY_CHECKOUT_URL || "https://curriculum-vitae-ai.lemonsqueezy.com/checkout/buy/1902372";
       const emailParam = billing.email ? `&checkout[email]=${encodeURIComponent(billing.email)}` : "";
-      const checkoutUrl = `${baseCheckoutUrl}?checkout[custom][user_id]=${uid}${emailParam}`;
-      
-      toast.loading(t("panel.cuenta.redirecting"));
-      window.location.href = checkoutUrl;
+      window.location.href = `${baseCheckoutUrl}?checkout[custom][user_id]=${uid}${emailParam}`;
       return;
+    }
+
+    // Cancel: a Dodo subscription is cancelled at period end (Pro stays
+    // until then, per the refund policy; the webhook downgrades). Manual
+    // grants / legacy Lemon fall through to the local downgrade.
+    try {
+      const { scheduled } = await cancelDodo();
+      if (scheduled) {
+        setCancelOpen(false);
+        toast.success(t("panel.cuenta.cancelScheduled"));
+        return;
+      }
+    } catch (e) {
+      console.warn("[Cancel] No se pudo programar la cancelación en Dodo:", e);
+      return toast.error(t("panel.cuenta.planUpdateError"));
     }
 
     const { error } = await supabase
@@ -320,9 +353,25 @@ function CuentaPage() {
               {discount ? ` ${t("panel.cuenta.upgradeDescCoupon", { code: discount.code, percent: discount.percent })}` : ""}
             </DialogDescription>
           </DialogHeader>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant={billingInterval === "monthly" ? "default" : "outline"}
+              onClick={() => setBillingInterval("monthly")}
+            >
+              {t("panel.cuenta.billingMonthly")}
+            </Button>
+            <Button
+              variant={billingInterval === "annual" ? "default" : "outline"}
+              onClick={() => setBillingInterval("annual")}
+            >
+              {t("panel.cuenta.billingAnnual")}
+            </Button>
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setUpgradeOpen(false)}>{t("panel.cuenta.cancel")}</Button>
-            <Button onClick={() => changePlan("pro")}><Crown className="h-4 w-4" /> {t("panel.cuenta.confirmPro")}</Button>
+            <Button onClick={() => changePlan("pro")} disabled={checkoutBusy}>
+              {checkoutBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crown className="h-4 w-4" />} {t("panel.cuenta.confirmPro")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -343,4 +392,5 @@ function CuentaPage() {
     </div>
   );
 }
+
 
