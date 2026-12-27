@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSettings } from "@/lib/settings";
 import { useServerFn } from "@tanstack/react-start";
 import { createDodoCheckout, cancelDodoSubscription } from "@/lib/dodo.functions";
+import { isImpersonating } from "@/lib/impersonation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -132,7 +133,10 @@ function CuentaPage() {
 
   useEffect(() => { load(); }, []);
 
+  const impersonating = isImpersonating();
+
   async function changePlan(next: Plan) {
+    if (impersonating) return toast.error("Deshabilitado en modo soporte.");
     if (!uid || checkoutBusy) return;
     if (next === "pro") {
       setCheckoutBusy(true);
@@ -244,9 +248,9 @@ function CuentaPage() {
           </div>
           <div className="flex gap-2">
             {plan === "free" ? (
-              <Button onClick={() => setUpgradeOpen(true)}><ArrowUpRight className="h-4 w-4" /> {t("panel.cuenta.upgradePlan")}</Button>
+              <Button disabled={impersonating} onClick={() => setUpgradeOpen(true)}><ArrowUpRight className="h-4 w-4" /> {t("panel.cuenta.upgradePlan")}</Button>
             ) : (
-              <Button variant="outline" onClick={() => setCancelOpen(true)}><XCircle className="h-4 w-4" /> {t("panel.cuenta.cancelPlan")}</Button>
+              <Button variant="outline" disabled={impersonating} onClick={() => setCancelOpen(true)}><XCircle className="h-4 w-4" /> {t("panel.cuenta.cancelPlan")}</Button>
             )}
           </div>
         </div>
@@ -275,10 +279,10 @@ function CuentaPage() {
                 ))}
               </ul>
               {!active && planKey === "pro" && (
-                <Button className="mt-5 w-full" onClick={() => setUpgradeOpen(true)}>{t("panel.cuenta.upgradeToPro")}</Button>
+                <Button className="mt-5 w-full" disabled={impersonating} onClick={() => setUpgradeOpen(true)}>{t("panel.cuenta.upgradeToPro")}</Button>
               )}
               {!active && planKey === "free" && (
-                <Button variant="outline" className="mt-5 w-full" onClick={() => setCancelOpen(true)}>{t("panel.cuenta.switchToFree")}</Button>
+                <Button variant="outline" className="mt-5 w-full" disabled={impersonating} onClick={() => setCancelOpen(true)}>{t("panel.cuenta.switchToFree")}</Button>
               )}
             </div>
           );
@@ -369,7 +373,7 @@ function CuentaPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setUpgradeOpen(false)}>{t("panel.cuenta.cancel")}</Button>
-            <Button onClick={() => changePlan("pro")} disabled={checkoutBusy}>
+            <Button onClick={() => changePlan("pro")} disabled={checkoutBusy || impersonating}>
               {checkoutBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crown className="h-4 w-4" />} {t("panel.cuenta.confirmPro")}
             </Button>
           </DialogFooter>
@@ -385,7 +389,7 @@ function CuentaPage() {
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCancelOpen(false)}>{t("panel.cuenta.keepPro")}</Button>
-            <Button variant="destructive" onClick={() => changePlan("free")}>{t("panel.cuenta.confirmCancel")}</Button>
+            <Button variant="destructive" disabled={impersonating} onClick={() => changePlan("free")}>{t("panel.cuenta.confirmCancel")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

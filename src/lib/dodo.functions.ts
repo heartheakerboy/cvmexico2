@@ -23,6 +23,9 @@ export const createDodoCheckout = createServerFn({ method: "POST" })
       data,
       context,
     }): Promise<{ checkoutUrl: string | null }> => {
+      // Blocked while an admin is impersonating this account (support mode).
+      const { assertNotImpersonating } = await import("./impersonation.server");
+      await assertNotImpersonating(context.userId);
       const plan: DodoPlan = data.plan === "annual" ? "annual" : "monthly";
       const { isDodoCheckoutConfigured, createDodoCheckoutSession } =
         await import("./dodo.server");
@@ -60,6 +63,9 @@ export const cancelDodoSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(
     async ({ context }): Promise<{ scheduled: boolean }> => {
+      // Blocked while an admin is impersonating this account (support mode).
+      const { assertNotImpersonating } = await import("./impersonation.server");
+      await assertNotImpersonating(context.userId);
       const { supabaseAdmin } = await import(
         "@/integrations/supabase/client.server"
       );
