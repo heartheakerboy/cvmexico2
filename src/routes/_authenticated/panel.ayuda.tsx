@@ -18,6 +18,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog, DialogContent, DialogDescription, DialogTitle,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/panel/ayuda")({
   component: AyudaPage,
@@ -28,11 +31,12 @@ function Card({ children }: { children: React.ReactNode }) {
 }
 
 // YouTube tutorials (@CVAImx), in the same order as panel.ayuda.video.1-4.
-const VIDEO_URLS = [
-  "https://youtu.be/4dLD0E8sKtM", // Crea tu CV en 5 minutos
-  "https://youtu.be/tj-xbPFRCZc", // Optimiza tu CV para ATS
-  "https://youtu.be/Gem00TtbnaI", // Escribe con IA
-  "https://youtu.be/_qDhXYbwRI8", // Prepárate para la entrevista
+// Clicking a card plays the video in an in-page popup (no redirect to YouTube).
+const VIDEO_IDS = [
+  "4dLD0E8sKtM", // Crea tu CV en 5 minutos
+  "tj-xbPFRCZc", // Optimiza tu CV para ATS
+  "Gem00TtbnaI", // Escribe con IA
+  "_qDhXYbwRI8", // Prepárate para la entrevista
 ];
 
 function AyudaPage() {
@@ -46,8 +50,9 @@ function AyudaPage() {
   const videos = [1, 2, 3, 4].map((n) => ({
     t: t(`panel.ayuda.video.${n}.t`),
     d: t(`panel.ayuda.video.${n}.d`),
-    url: VIDEO_URLS[n - 1],
+    id: VIDEO_IDS[n - 1],
   }));
+  const [activeVideo, setActiveVideo] = useState<number | null>(null);
 
   const [form, setForm] = useState({ subject: "", message: "", priority: "medium" });
   const [feedback, setFeedback] = useState("");
@@ -160,12 +165,12 @@ function AyudaPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {videos.map((v, i) => (
-              <a
+              <button
                 key={i}
-                href={v.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group block cursor-pointer overflow-hidden rounded-xl border border-border"
+                type="button"
+                onClick={() => setActiveVideo(i)}
+                aria-label={v.t}
+                className="group block w-full cursor-pointer overflow-hidden rounded-xl border border-border text-left"
               >
                 <div className="flex aspect-video items-center justify-center bg-primary/5">
                   <PlayCircle className="h-10 w-10 text-primary/70 transition-transform group-hover:scale-110" />
@@ -174,7 +179,7 @@ function AyudaPage() {
                   <p className="text-sm font-medium">{v.t}</p>
                   <p className="text-xs text-muted-foreground">{v.d}</p>
                 </div>
-              </a>
+              </button>
             ))}
           </div>
         </Card>
@@ -250,6 +255,30 @@ function AyudaPage() {
           </Tabs>
         </Card>
       </div>
+
+      <Dialog
+        open={activeVideo !== null}
+        onOpenChange={(open) => { if (!open) setActiveVideo(null); }}
+      >
+        <DialogContent className="max-w-3xl gap-0 overflow-hidden p-0">
+          {activeVideo !== null && (
+            <>
+              <div className="px-5 py-4 pr-12">
+                <DialogTitle className="text-base">{videos[activeVideo].t}</DialogTitle>
+                <DialogDescription className="sr-only">{videos[activeVideo].d}</DialogDescription>
+              </div>
+              <iframe
+                key={videos[activeVideo].id}
+                src={`https://www.youtube-nocookie.com/embed/${videos[activeVideo].id}?autoplay=1&rel=0`}
+                title={videos[activeVideo].t}
+                className="aspect-video w-full bg-black"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
