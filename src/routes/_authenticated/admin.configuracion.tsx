@@ -435,7 +435,7 @@ function SettingsAdmin() {
                   <Input
                     value={data.legal_company?.paymentProvider || ""}
                     onChange={(e) => patch("legal_company", { paymentProvider: e.target.value })}
-                    placeholder="Lemon Squeezy"
+                    placeholder="Dodo Payments"
                   />
                 </Field>
                 <Field label="AI Provider">

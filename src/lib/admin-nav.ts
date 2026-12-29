@@ -45,7 +45,7 @@ export const adminNav: NavGroup[] = [
     items: [
       { label: "Dashboard", to: "/admin", icon: LayoutDashboard, keywords: "inicio kpi metricas" },
       { label: "Users", to: "/admin/usuarios", icon: Users, keywords: "users clientes cuentas" },
-      { label: "Subscriptions", to: "/admin/suscripciones", icon: CreditCard, keywords: "planes pagos revenue billing" },
+      { label: "Subscriptions", to: "/admin/suscripciones", icon: CreditCard, keywords: "planes pagos revenue billing payment gateway dodo lemon checkout pasarela" },
       { label: "Analytics", to: "/admin/analitica", icon: BarChart3, keywords: "analytics funnels retencion" },
     ],
   },

@@ -23,6 +23,9 @@ import {
   getAdminSubscriptionData, createAdminPlan, toggleAdminPlan, removeAdminPlan,
   createAdminCoupon, toggleAdminCoupon, removeAdminCoupon
 } from "@/lib/subscriptions.functions";
+import {
+  getAdminPaymentsStatus, type AdminPaymentsStatus,
+} from "@/lib/payments-admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/suscripciones")({
   component: SubscriptionsAdmin,
@@ -55,6 +58,129 @@ function Kpi({ icon: Icon, label, value }: { icon: React.ComponentType<{ classNa
   );
 }
 
+function GatewayCheck({ ok, label, detail }: { ok: boolean; label: string; detail?: string }) {
+  return (
+    <li className="flex items-start gap-2 text-sm">
+      {ok ? (
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+      ) : (
+        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+      )}
+      <span>
+        {label}
+        {detail && <span className="block text-xs text-muted-foreground">{detail}</span>}
+      </span>
+    </li>
+  );
+}
+
+function PaymentGatewayCard({
+  gateway,
+  error,
+}: {
+  gateway: AdminPaymentsStatus | null;
+  error: string | null;
+}) {
+  const badge =
+    gateway?.activeGateway === "dodo"
+      ? { text: "Dodo Payments — active", cls: "bg-emerald-500/10 text-emerald-600" }
+      : gateway?.activeGateway === "partial"
+        ? { text: "Dodo Payments — partially configured", cls: "bg-amber-500/10 text-amber-600" }
+        : { text: "Lemon Squeezy — fallback (Dodo not configured)", cls: "bg-amber-500/10 text-amber-600" };
+
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="font-display text-lg font-semibold">Payment Gateway</h2>
+        {gateway && (
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.cls}`}>
+            {badge.text}
+          </span>
+        )}
+        {gateway && (
+          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+            {gateway.environment === "live" ? "Live mode" : "Test mode"}
+          </span>
+        )}
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Read-only status. Gateway keys live in Vercel environment variables
+        (DODO_*) and cannot be changed from here.
+      </p>
+
+      {error ? (
+        <p className="mt-4 text-sm text-rose-600">Could not load gateway status: {error}</p>
+      ) : !gateway ? (
+        <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Checking gateway configuration…
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-6 md:grid-cols-2">
+          <ul className="space-y-2.5">
+            <GatewayCheck
+              ok={gateway.apiKeyConfigured}
+              label="Dodo API key (DODO_PAYMENTS_API_KEY)"
+              detail={gateway.apiKeyConfigured ? "Configured in Vercel" : "Missing — checkout falls back to Lemon Squeezy"}
+            />
+            <GatewayCheck
+              ok={gateway.webhookSecretConfigured}
+              label="Webhook secret (DODO_PAYMENTS_WEBHOOK_KEY)"
+              detail={gateway.webhookSecretConfigured ? "Configured in Vercel" : "Missing — payment webhooks will be rejected"}
+            />
+            <GatewayCheck
+              ok={gateway.monthlyCheckoutReady}
+              label="Monthly product — CVAI Pro Mensual ($99 MXN/month)"
+              detail={gateway.monthlyProductId ?? "DODO_PRODUCT_MONTHLY not set"}
+            />
+            <GatewayCheck
+              ok={gateway.annualCheckoutReady}
+              label="Annual product — CVAI Pro Anual ($828 MXN/year)"
+              detail={gateway.annualProductId ?? "DODO_PRODUCT_ANNUAL not set"}
+            />
+          </ul>
+          <div className="space-y-3 text-sm">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Webhook URL (set in Dodo dashboard)
+              </p>
+              <code className="mt-1 block break-all rounded-md bg-muted px-2.5 py-1.5 text-xs">
+                {gateway.webhookUrl}
+              </code>
+            </div>
+            <p>
+              Pro users: <strong>{gateway.proUsers}</strong> of {gateway.totalUsers}
+              {" · "}Dodo subscriptions on file:{" "}
+              <strong>{gateway.dodoSubscriptions ?? "—"}</strong>
+              {gateway.dodoSubscriptions === null && (
+                <span className="text-muted-foreground"> (run the Dodo migration SQL first)</span>
+              )}
+            </p>
+            {gateway.recentInvoices.length > 0 ? (
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Recent invoices
+                </p>
+                <ul className="mt-1 space-y-1">
+                  {gateway.recentInvoices.map((i) => (
+                    <li key={i.id} className="flex justify-between gap-3">
+                      <span className="truncate">{i.concept || i.number}</span>
+                      <span className="shrink-0 text-muted-foreground">
+                        {mxn(Number(i.amount))} · {i.status}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="text-muted-foreground">No invoices yet.</p>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function SubscriptionsAdmin() {
   const [coupons, setCoupons] = useState<Coupon[] | null>(null);
   const [invoices, setInvoices] = useState<Invoice[] | null>(null);
@@ -65,6 +191,8 @@ function SubscriptionsAdmin() {
   const [saving, setSaving] = useState(false);
   const [planDialog, setPlanDialog] = useState(false);
   const [planForm, setPlanForm] = useState({ name: "", price: 0, interval: "mensual", features: "" });
+  const [gateway, setGateway] = useState<AdminPaymentsStatus | null>(null);
+  const [gatewayError, setGatewayError] = useState<string | null>(null);
   const [savingPlan, setSavingPlan] = useState(false);
 
   const getSubData = useServerFn(getAdminSubscriptionData);
@@ -74,6 +202,7 @@ function SubscriptionsAdmin() {
   const createCouponFn = useServerFn(createAdminCoupon);
   const toggleCouponFn = useServerFn(toggleAdminCoupon);
   const removeCouponFn = useServerFn(removeAdminCoupon);
+  const getGatewayFn = useServerFn(getAdminPaymentsStatus);
 
   async function load() {
     try {
@@ -88,7 +217,12 @@ function SubscriptionsAdmin() {
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    getGatewayFn()
+      .then(setGateway)
+      .catch((err: any) => setGatewayError(err?.message ?? "Could not load gateway status"));
+  }, []);
 
   const revenue = useMemo(
     () => (invoices ?? []).filter((i) => i.status === "pagado").reduce((s, i) => s + Number(i.amount), 0),
@@ -189,7 +323,7 @@ function SubscriptionsAdmin() {
         </span>
         <div>
           <h1 className="font-display text-2xl font-bold">Subscriptions</h1>
-          <p className="text-sm text-muted-foreground">Plans, pricing, coupons and billing.</p>
+          <p className="text-sm text-muted-foreground">Payment gateway, plans, pricing, coupons and billing.</p>
         </div>
       </header>
 
@@ -199,6 +333,8 @@ function SubscriptionsAdmin() {
         </div>
       ) : (
         <>
+
+          <PaymentGatewayCard gateway={gateway} error={gatewayError} />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Kpi icon={Users} label="Total users" value={String(totalUsers)} />
             <Kpi icon={Crown} label="Pro subscribers" value={String(proCount)} />
