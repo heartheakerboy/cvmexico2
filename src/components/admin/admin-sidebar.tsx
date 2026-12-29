@@ -33,6 +33,8 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
                   <Link
                     key={item.to}
                     to={item.to}
+                    preload="intent"
+                    preloadStaleTime={30_000}
                     onClick={onNavigate}
                     className={cn(
                       "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors",

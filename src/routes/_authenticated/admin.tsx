@@ -1,10 +1,18 @@
-import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Command, LogOut, Menu, Moon, Sun, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/hooks/use-theme";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { AdminPageSkeleton } from "@/components/admin/admin-page-skeleton";
 import { AdminCommand } from "@/components/admin/admin-command";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -16,23 +24,64 @@ export const Route = createFileRoute("/_authenticated/admin")({
       { name: "robots", content: "noindex" },
     ],
   }),
+  // Runs on every admin navigation. Keep it cheap: the parent
+  // _authenticated route already validated the user with getUser(),
+  // so read the session locally here (no network) and cache the
+  // has_role result for a few minutes instead of paying two extra
+  // sequential Supabase round trips per click. RLS and the
+  // server-side assertAdmin checks still enforce real access.
   beforeLoad: async () => {
-    const { data: userData } = await supabase.auth.getUser();
-    if (!userData.user) throw redirect({ to: "/auth" });
+    const { data: sessionData } = await supabase.auth.getSession();
+    const user = sessionData.session?.user;
+    if (!user) throw redirect({ to: "/auth" });
+    const cached = adminRoleCache;
+    if (cached && cached.userId === user.id && Date.now() - cached.at < ADMIN_ROLE_CACHE_MS) {
+      return;
+    }
     const { data: isAdmin } = await supabase.rpc("has_role", {
-      _user_id: userData.user.id,
+      _user_id: user.id,
       _role: "admin",
     });
     if (!isAdmin) throw redirect({ to: "/panel" });
+    adminRoleCache = { userId: user.id, at: Date.now() };
   },
+  pendingComponent: AdminPending,
+  pendingMs: 150,
   component: AdminLayout,
 });
+
+const ADMIN_ROLE_CACHE_MS = 5 * 60 * 1000;
+let adminRoleCache: { userId: string; at: number } | null = null;
+
+/** First entry into /admin, before the layout itself has mounted. */
+function AdminPending() {
+  return (
+    <div className="min-h-screen bg-background p-6 text-foreground">
+      <div className="mx-auto max-w-6xl">
+        <AdminPageSkeleton />
+      </div>
+    </div>
+  );
+}
 
 function AdminLayout() {
   const navigate = useNavigate();
   const { theme, toggle } = useTheme();
   const [cmdOpen, setCmdOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isNavigating = useRouterState({ select: (s) => s.isLoading });
+  const [showSkeleton, setShowSkeleton] = useState(false);
+
+  // Show the skeleton only if navigation takes a moment, so fast
+  // page switches don't flash it.
+  useEffect(() => {
+    if (!isNavigating) {
+      setShowSkeleton(false);
+      return;
+    }
+    const t = setTimeout(() => setShowSkeleton(true), 120);
+    return () => clearTimeout(t);
+  }, [isNavigating]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -104,7 +153,7 @@ function AdminLayout() {
 
         <main className="flex-1 overflow-y-auto p-6">
           <div className="mx-auto max-w-6xl">
-            <Outlet />
+            {showSkeleton ? <AdminPageSkeleton /> : <Outlet />}
           </div>
         </main>
       </div>
