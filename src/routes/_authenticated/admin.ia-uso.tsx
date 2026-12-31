@@ -378,7 +378,10 @@ function HistoryTab() {
               <TableRow key={r.id}>
                 <TableCell className="whitespace-nowrap text-xs">{dt(r.created_at)}</TableCell>
                 <TableCell>
-                  <div className="font-medium">{r.name}</div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{r.name}</span>
+                    {r.isGuest && <Badge variant="secondary">Guest</Badge>}
+                  </div>
                   <div className="text-xs text-muted-foreground">{r.email}</div>
                 </TableCell>
                 <TableCell><Badge variant="outline">{featLabel(r.feature)}</Badge></TableCell>
@@ -470,7 +473,10 @@ function UsersTab() {
             ) : rows.map((r) => (
               <TableRow key={r.userId}>
                 <TableCell>
-                  <div className="font-medium">{r.name}</div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{r.name}</span>
+                    {r.isGuest && <Badge variant="secondary">Guest</Badge>}
+                  </div>
                   <div className="text-xs text-muted-foreground">{r.email}</div>
                 </TableCell>
                 <TableCell>
