@@ -64,6 +64,22 @@
  * title/salary on their offer pages 2026-12-27, except OCC Atento
  * Mty and TO+HA CDMX (403 bot wall to direct fetch, as on 24 Dec).
  * Still expiring 2026-12-31: Grupo Martí GDL and OCC Atento Mty.
+ * Refresh 2026-12-31: removed 3 expiring within 4 days (OCC Atento
+ * Monterrey $10,994-$11,500 and Grupo Marti GDL $9,630 expiring
+ * 2026-12-31; Megacable punto de venta Zapopan $10,396 expiring
+ * 2027-01-01), added 3 verified on OCC live offer pages 2026-12-31
+ * (DIASALUD asesora de ventas Monterrey $12,000-$15,000, posted
+ * 2026-12-30; GALOJAL asesor de ventas Zapopan $9,500-$14,000,
+ * posted 2026-12-30; Seres Leading vendedora de piso Guadalajara
+ * $10,000, posted 2026-12-28). Kept 12: TO+HA (vacantescdmx) and ManpowerGroup
+ * (ciudadtrabajo) re-verified live 2026-12-31; Computrabajo
+ * returned a site-wide 403 bot wall in the live browser (same as
+ * 28 Dec), so its 10 kept listings could not be re-opened live --
+ * title/salary corroborated against indexed offer pages where
+ * available, none expired. Spares verified live on OCC 2026-12-31:
+ * MEDSHOP auxiliar de almacen Monterrey $12,000-$15,000; VF Outdoor
+ * vendedor de piso Guadalajara $9,480; Adecco promotor Guadalajara
+ * $11,000-$11,500.
  */
 
 export type JobCategory = "ventas" | "atencion-clientes" | "operaciones";
@@ -87,22 +103,6 @@ export interface JobListing {
 }
 
 export const CURATED_JOBS: readonly JobListing[] = [
-  {
-    id: "atento-call-center-mty",
-    title: "Atención a clientes Call Center Sin experiencia",
-    company: "Atento Servicios, S.A. de C.V.",
-    city: "monterrey",
-    category: "atencion-clientes",
-    salaryMin: 10994,
-    salaryMax: 11500,
-    salaryCurrency: "MXN",
-    type: "Tiempo completo",
-    experience: "Sin experiencia",
-    postedAt: "2026-11-24",
-    expiresAt: "2026-12-31",
-    applyUrl: "https://www.occ.com.mx/empleo/oferta/21414341-atencion-a-clien",
-    source: "OCC",
-  },
   {
     id: "toha-auxiliar-almacen-cdmx",
     title: "Auxiliar de Almacén",
@@ -134,23 +134,6 @@ export const CURATED_JOBS: readonly JobListing[] = [
     expiresAt: "2027-01-17",
     applyUrl:
       "https://ciudadtrabajo.com.mx/vacante/auxiliar-de-almacen-con-o-sin-experiencia-cuajimalpa-contratacion-inmediata-538107",
-    source: "Computrabajo",
-  },
-  {
-    id: "marti-vendedor-comisionista-gdl",
-    title: "Vendedor Comisionista sin experiencia - Plaza México",
-    company: "Grupo Martí",
-    city: "guadalajara",
-    category: "ventas",
-    salaryMin: 9630,
-    salaryMax: 9630,
-    salaryCurrency: "MXN",
-    type: "Tiempo completo",
-    experience: "Sin experiencia",
-    postedAt: "2026-12-01",
-    expiresAt: "2026-12-31",
-    applyUrl:
-      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-vendedor-comisionista-sin-experiencia-plaza-mexico-en-guadalajara-29A5221DD39833BD61373E686DCF3405",
     source: "Computrabajo",
   },
   {
@@ -239,23 +222,6 @@ export const CURATED_JOBS: readonly JobListing[] = [
     source: "Computrabajo",
   },
   {
-    id: "megacable-punto-venta-zapopan-gdl",
-    title: "Punto de venta vendedor - con o sin experiencia (Zapopan)",
-    company: "Megacable",
-    city: "guadalajara",
-    category: "ventas",
-    salaryMin: 10396,
-    salaryMax: 10396,
-    salaryCurrency: "MXN",
-    type: "Tiempo completo",
-    experience: "Con o sin experiencia",
-    postedAt: "2026-12-02",
-    expiresAt: "2027-01-01",
-    applyUrl:
-      "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-punto-de-venta-vendedor-con-o-sin-experiencia-x-en-zapopan-606BFFDF141EB75161373E686DCF3405",
-    source: "Computrabajo",
-  },
-  {
     id: "epiqo-asesor-ventas-gdl",
     title: "Asesor de ventas - Ventas",
     company: "EPIQO",
@@ -339,6 +305,54 @@ export const CURATED_JOBS: readonly JobListing[] = [
     applyUrl:
       "https://mx.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-promotor-medio-tiempo-gudalajara-temporada-atractivo-sueldo-base--comisiones-bonos--pago-semanal-en-zapopan-EA96D86CDBB8F29A61373E686DCF3405",
     source: "Computrabajo",
+  },
+  {
+    id: "diasalud-asesora-ventas-mty",
+    title: "Asesora de Ventas",
+    company: "DIASALUD",
+    city: "monterrey",
+    category: "ventas",
+    salaryMin: 12000,
+    salaryMax: 15000,
+    salaryCurrency: "MXN",
+    type: "Tiempo completo",
+    experience: "Experiencia en ventas y atención a clientes",
+    postedAt: "2026-12-30",
+    expiresAt: "2027-01-29",
+    applyUrl: "https://www.occ.com.mx/empleo/oferta/21510799",
+    source: "OCC",
+  },
+  {
+    id: "galojal-asesor-ventas-zapopan",
+    title: "Asesor de ventas",
+    company: "GALOJAL",
+    city: "guadalajara",
+    category: "ventas",
+    salaryMin: 9500,
+    salaryMax: 14000,
+    salaryCurrency: "MXN",
+    type: "Tiempo completo",
+    experience: "No especificada",
+    postedAt: "2026-12-30",
+    expiresAt: "2027-01-29",
+    applyUrl: "https://www.occ.com.mx/empleo/oferta/21510738",
+    source: "OCC",
+  },
+  {
+    id: "seres-leading-vendedora-piso-gdl",
+    title: "Vendedora de piso",
+    company: "Seres Leading",
+    city: "guadalajara",
+    category: "ventas",
+    salaryMin: 10000,
+    salaryMax: 10000,
+    salaryCurrency: "MXN",
+    type: "Tiempo completo",
+    experience: "No especificada",
+    postedAt: "2026-12-28",
+    expiresAt: "2027-01-27",
+    applyUrl: "https://www.occ.com.mx/empleo/oferta/21508599",
+    source: "OCC",
   },
 ] as const;
 
