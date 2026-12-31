@@ -330,7 +330,7 @@ const HistoryInput = z.object({
   to: z.string().optional().default(""),
 });
 
-export type AiHistoryRow = Log & { name: string; email: string };
+export type AiHistoryRow = Log & { name: string; email: string; isGuest: boolean };
 
 export const getAiRequestHistory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -358,11 +358,43 @@ export const getAiRequestHistory = createServerFn({ method: "POST" })
       : { data: [] as any[] };
     const pById = new Map((profs ?? []).map((p: any) => [p.id, p]));
 
-    let enriched: AiHistoryRow[] = logs.map((l) => ({
-      ...l,
-      name: (l.user_id && pById.get(l.user_id)?.full_name) || "—",
-      email: (l.user_id && pById.get(l.user_id)?.email) || "—",
-    }));
+    // Some registered users have no full_name/email on their profile row
+    // (or no profile row at all) — fall back to the auth account email so
+    // the History never shows "—" for a known user. Page size is small
+    // (25), so a lookup per missing profile is fine.
+    const missingIds = ids.filter((id) => {
+      const p = pById.get(id);
+      return !p?.full_name && !p?.email;
+    });
+    const authEmailById = new Map<string, string>();
+    if (missingIds.length) {
+      await Promise.all(
+        missingIds.map(async (id) => {
+          try {
+            const { data: u } = await supabaseAdmin.auth.admin.getUserById(id);
+            if (u?.user?.email) authEmailById.set(id, u.user.email);
+          } catch {
+            // Deleted auth user — row falls back to "Registered user".
+          }
+        }),
+      );
+    }
+
+    let enriched: AiHistoryRow[] = logs.map((l) => {
+      if (!l.user_id) {
+        // Public tool used without an account — genuinely a guest, not
+        // missing data. Label it clearly instead of "—".
+        return { ...l, name: "Guest", email: "Public tool · no account", isGuest: true };
+      }
+      const prof = pById.get(l.user_id);
+      const email = prof?.email || authEmailById.get(l.user_id) || "";
+      return {
+        ...l,
+        name: prof?.full_name || email || "Registered user",
+        email: email || "Registered user",
+        isGuest: false,
+      };
+    });
 
     if (data.search) {
       const s = data.search.toLowerCase();

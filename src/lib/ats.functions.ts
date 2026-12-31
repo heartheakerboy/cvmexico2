@@ -1,5 +1,39 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createMiddleware, createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabase as clientSupabase } from "@/integrations/supabase/client";
+
+/**
+ * Optional auth for public tools: attaches the session token when the
+ * visitor is logged in (so usage can be attributed in admin History),
+ * but never blocks guests. Server side verifies the token with the
+ * Supabase admin client; any failure simply means "guest".
+ */
+const optionalSupabaseAuth = createMiddleware({ type: "function" })
+  .client(async ({ next }) => {
+    try {
+      const { data } = await clientSupabase.auth.getSession();
+      const token = data.session?.access_token;
+      return next({ headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    } catch {
+      return next({ headers: {} });
+    }
+  })
+  .server(async ({ next }) => {
+    let userId: string | null = null;
+    try {
+      const authHeader = getRequest()?.headers.get("authorization");
+      const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
+      if (token) {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data } = await supabaseAdmin.auth.getUser(token);
+        userId = data?.user?.id ?? null;
+      }
+    } catch {
+      userId = null;
+    }
+    return next({ context: { optionalUserId: userId } });
+  });
 import { generateText } from "ai";
 import { z } from "zod";
 import { getAiProvider } from "./ai-gateway.server";
@@ -125,8 +159,9 @@ const PublicAtsSchema = z.object({
 });
 
 export const analyzePublicAts = createServerFn({ method: "POST" })
+  .middleware([optionalSupabaseAuth])
   .inputValidator((data: unknown) => AtsInput.parse(data))
-  .handler(async ({ data }): Promise<PublicAtsResponse> => {
+  .handler(async ({ data, context }): Promise<PublicAtsResponse> => {
     const rawText = data.resumeText.slice(0, 6000);
     const words = rawText.trim().split(/\s+/).filter(Boolean);
     const wordCount = words.length;
@@ -207,6 +242,7 @@ Debes responder ÚNICAMENTE con un JSON válido estricto (sin código markdown n
       });
       const { logPublicAiUsage } = await import("./ai-limit.server");
       await logPublicAiUsage({
+        userId: context.optionalUserId,
         feature: "ats_public",
         model: activeModel,
         usage,

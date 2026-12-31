@@ -98,8 +98,14 @@ export async function checkPublicRateLimit(key: string, limit: number): Promise<
   }
 }
 
-/** Log a public (logged-out) AI call so admin tool-usage stats are complete. */
+/**
+ * Log a public-tool AI call so admin tool-usage stats are complete.
+ * Public tools work without login, so userId is usually null (guest).
+ * When the visitor happens to be logged in, pass their userId so the
+ * admin History can attribute the call instead of showing a guest row.
+ */
 export async function logPublicAiUsage(args: {
+  userId?: string | null;
   feature: string;
   model: string;
   usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number };
@@ -110,7 +116,7 @@ export async function logPublicAiUsage(args: {
     const input = Math.max(0, Math.round(args.usage?.inputTokens ?? 0));
     const output = Math.max(0, Math.round(args.usage?.outputTokens ?? 0));
     await supabaseAdmin.from("ai_usage_logs").insert({
-      user_id: null,
+      user_id: args.userId ?? null,
       feature: args.feature,
       model: args.model,
       input_tokens: input,
@@ -121,7 +127,7 @@ export async function logPublicAiUsage(args: {
       status: args.status ?? "success",
       error: null,
       country: "México",
-      plan: "public",
+      plan: args.userId ? "registered" : "public",
     });
   } catch {
     // Never let logging break the response.
